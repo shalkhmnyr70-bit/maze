@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>متاهة 3D</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body { overflow: hidden; background: #0a0a0f; font-family: system-ui, sans-serif; color: #fff; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #hud { position: fixed; top: 15px; left: 15px; right: 15px; display: flex; justify-content: space-between; pointer-events: none; z-index: 10; }
+    .stats { background: rgba(15, 20, 35, 0.75); padding: 10px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.15); font-size: 16px; font-weight: bold; }
+    .stats span { color: #38bdf8; }
+    #minimap { width: 110px; height: 110px; border-radius: 14px; background: rgba(10, 15, 25, 0.85); border: 2px solid #38bdf8; }
+    #controls { position: fixed; bottom: 25px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: flex-end; z-index: 10; pointer-events: none; }
+    .btn-group { display: flex; gap: 12px; pointer-events: auto; }
+    .ctrl-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.3); color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
+    .ctrl-btn:active { background: rgba(56, 189, 248, 0.5); }
+    #btn-up { width: 78px; height: 78px; background: rgba(56, 189, 248, 0.25); border-color: #38bdf8; }
+    #overlay { position: fixed; inset: 0; background: rgba(8, 12, 22, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; z-index: 20; }
+    #overlay h1 { font-size: 32px; margin-bottom: 10px; color: #38bdf8; }
+    #overlay p { font-size: 18px; color: #cbd5e1; margin-bottom: 25px; }
+    #start-btn { padding: 14px 36px; font-size: 20px; font-weight: bold; background: #0284c7; color: #fff; border: none; border-radius: 30px; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="stats"><div>المرحلة: <span id="lvl-txt">1</span></div><div>الوقت: <span id="time-txt">0</span>ث</div></div>
+    <canvas id="minimap" width="110" height="110"></canvas>
+  </div>
+  <div id="controls">
+    <div class="btn-group"><button class="ctrl-btn" id="btn-left">↺</button><button class="ctrl-btn" id="btn-right">↻</button></div>
+    <div class="btn-group"><button class="ctrl-btn" id="btn-down">↓</button><button class="ctrl-btn" id="btn-up">↑</button></div>
+  </div>
+  <div id="overlay">
+    <h1 id="ov-title">متاهة 3D</h1>
+    <p id="ov-desc">ابحث عن البوابة الخضراء للخروج!</p>
+    <button id="start-btn">ابدأ اللعب</button>
+  </div>
+  <script src="https://unpkg.com"></script>
+  <script>
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    let level = parseInt(localStorage.getItem('maze3d_lvl')) || 1;
+    let mazeSize = Math.min(7 + level * 2, 25), grid = [], timer = 0, timerInterval = null, isPlaying = false;
+    const CELL_SIZE = 4;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070a12);
+    scene.fog = new THREE.FogExp2(0x070a12, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0x405070, 0.9));
+    const playerLight = new THREE.PointLight(0x38bdf8, 1.4, 18);
+    scene.add(playerLight);
+
+    let mazeGroup = new THREE.Group(), goalMesh = null;
+    scene.add(mazeGroup);
+    const player = { x: 1, z: 1, rotY: 0, speed: 0, turnSpeed: 0 };
+
+    function generateMaze(size) {
+      const m = Array.from({ length: size }, () => Array(size).fill(1));
+      function carve(x, y) {
+        m[y][x] = 0;
+        const dirs = [[0, -2], [0, 2], [-2, 0], [2, 0]].sort(() => Math.random() - 0.5);
+        for (const [dx, dy] of dirs) {
+          const nx = x + dx, ny = y + dy;
+          if (ny > 0 && ny < size - 1 && nx > 0 && nx < size - 1 && m[ny][nx] === 1) {
+            m[y + dy / 2][x + dx / 2] = 0;
+            carve(nx, ny);
+          }
+        }
+      }
+      carve(1, 1);
+      m[size - 2][size - 2] = 2;
+      return m;
+    }
+
+    function build3DMaze() {
+      scene.remove(mazeGroup);
+      mazeGroup = new THREE.Group();
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(mazeSize * CELL_SIZE, mazeSize * CELL_SIZE),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set((mazeSize * CELL_SIZE) / 2 - CELL_SIZE / 2, 0, (mazeSize * CELL_SIZE) / 2 - CELL_SIZE / 2);
+      mazeGroup.add(floor);
+
+      const wallGeo = new THREE.BoxGeometry(CELL_SIZE, 3.6, CELL_SIZE);
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25 });
+
+      for (let z = 0; z < mazeSize; z++) {
+        for (let x = 0; x < mazeSize; x++) {
+          if (grid[z][x] === 1) {
+            const wall = new THREE.Mesh(wallGeo, wallMat);
+            wall.position.set(x * CELL_SIZE, 1.8, z * CELL_SIZE);
+            wall.add(new THREE.LineSegments(new THREE.EdgesGeometry(wallGeo), edgeMat));
+            mazeGroup.add(wall);
+          } else if (grid[z][x] === 2) {
+            goalMesh = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.1, 1.1, 3.4, 20),
+              new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.85 })
+            );
+            goalMesh.position.set(x * CELL_SIZE, 1.7, z * CELL_SIZE);
+            const goalLight = new THREE.PointLight(0x10b981, 2, 14);
+            goalLight.position.copy(goalMesh.position);
+            mazeGroup.add(goalMesh, goalLight);
+          }
+        }
+      }
+      scene.add(mazeGroup);
+    }
+
+    function initLevel() {
+      mazeSize = Math.min(7 + level * 2, 25);
+      if (mazeSize % 2 === 0) mazeSize++;
+      grid = generateMaze(mazeSize);
+      build3DMaze();
+      player.x = CELL_SIZE; player.z = CELL_SIZE; player.rotY = Math.PI;
+      document.getElementById('lvl-txt').textContent = level;
+      timer = 0; document.getElementById('time-txt').textContent = timer;
+    }
+
+    function canMove(nx, nz) {
+      const m = 0.85;
+      for (const [cx, cz] of [[nx - m, nz - m], [nx + m, nz - m], [nx - m, nz + m], [nx + m, nz + m]]) {
+        const gx = Math.round(cx / CELL_SIZE), gz = Math.round(cz / CELL_SIZE);
+        if (gz < 0 || gz >= mazeSize || gx < 0 || gx >= mazeSize || grid[gz][gx] === 1) return false;
+      }
+      return true;
+    }
+
+    const mCtx = document.getElementById('minimap').getContext('2d');
+    function drawMinimap() {
+      mCtx.clearRect(0, 0, 110, 110);
+      const scale = 110 / mazeSize;
+      for (let z = 0; z < mazeSize; z++) {
+        for (let x = 0; x < mazeSize; x++) {
+          if (grid[z][x] === 1 || grid[z][x] === 2) {
+            mCtx.fillStyle = grid[z][x] === 1 ? '#334155' : '#10b981';
+            mCtx.fillRect(x * scale, z * scale, scale, scale);
+          }
+        }
+      }
+      mCtx.fillStyle = '#38bdf8';
+      mCtx.beginPath();
+      mCtx.arc((player.x / CELL_SIZE) * scale + scale / 2, (player.z / CELL_SIZE) * scale + scale / 2, Math.max(2.5, scale * 0.4), 0, Math.PI * 2);
+      mCtx.fill();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (isPlaying) {
+        player.rotY += player.turnSpeed;
+        const dx = -Math.sin(player.rotY) * player.speed, dz = -Math.cos(player.rotY) * player.speed;
+        if (canMove(player.x + dx, player.z)) player.x += dx;
+        if (canMove(player.x, player.z + dz)) player.z += dz;
+        camera.position.set(player.x, 1.7, player.z);
+        camera.rotation.y = player.rotY;
+        playerLight.position.set(player.x, 2.2, player.z);
+        if (goalMesh) goalMesh.rotation.y += 0.03;
+        drawMinimap();
+        const gx = Math.round(player.x / CELL_SIZE), gz = Math.round(player.z / CELL_SIZE);
+        if (grid[gz] && grid[gz][gx] === 2) {
+          isPlaying = false; clearInterval(timerInterval);
+          if (navigator.vibrate) navigator.vibrate(200);
+          level++; localStorage.setItem('maze3d_lvl', level);
+          document.getElementById('ov-title').textContent = 'أحسنت! اجتزت المتاهة';
+          document.getElementById('ov-desc').textContent = `أنهيت المرحلة في ${timer} ثانية!`;
+          document.getElementById('start-btn').textContent = `المرحلة ${level}`;
+          document.getElementById('overlay').style.display = 'flex';
+        }
+      }
+      renderer.render(scene, camera);
+    }
+
+    function bindBtn(id, onDown, onUp) {
+      const el = document.getElementById(id);
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); onDown(); });
+      el.addEventListener('touchend', (e) => { e.preventDefault(); onUp(); });
+      el.addEventListener('mousedown', onDown); el.addEventListener('mouseup', onUp); el.addEventListener('mouseleave', onUp);
+    }
+    bindBtn('btn-up', () => player.speed = 0.14, () => player.speed = 0);
+    bindBtn('btn-down', () => player.speed = -0.10, () => player.speed = 0);
+    bindBtn('btn-left', () => player.turnSpeed = 0.045, () => player.turnSpeed = 0);
+    bindBtn('btn-right', () => player.turnSpeed = -0.045, () => player.turnSpeed = 0);
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+      document.getElementById('overlay').style.display = 'none';
+      initLevel(); isPlaying = true; clearInterval(timerInterval);
+      timerInterval = setInterval(() => { timer++; document.getElementById('time-txt').textContent = timer; }, 1000);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    initLevel(); animate();
+  </script>
+</body>
+</html>
