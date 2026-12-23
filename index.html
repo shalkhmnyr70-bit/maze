@@ -2,337 +2,583 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>غزو الزنزانة 3D</title>
-  <link rel="manifest" href="manifest.json" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>مدينة المفتوح - GTA مصغرة</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body { overflow: hidden; background: #09060c; font-family: system-ui, sans-serif; color: #fef3c7; }
-    canvas { display: block; width: 100vw; height: 100vh; }
-    #hud { position: fixed; top: 15px; left: 15px; right: 15px; display: flex; justify-content: space-between; pointer-events: none; z-index: 10; }
-    .stats { background: rgba(20, 12, 30, 0.85); padding: 10px 16px; border-radius: 14px; border: 1px solid #d97706; font-size: 15px; font-weight: bold; line-height: 1.5; }
-    .stats span { color: #fbbf24; }
-    .lvl-badge { color: #f43f5e !important; }
-    #minimap { width: 105px; height: 105px; border-radius: 14px; background: rgba(12, 8, 20, 0.88); border: 2px solid #fbbf24; }
-    #controls { position: fixed; bottom: 25px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: flex-end; z-index: 10; pointer-events: none; }
-    .btn-group { display: flex; gap: 12px; pointer-events: auto; }
-    .ctrl-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(217, 119, 6, 0.25); border: 2px solid #f59e0b; color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
-    .ctrl-btn:active { background: rgba(245, 158, 11, 0.65); }
-    #btn-up { width: 78px; height: 78px; background: rgba(245, 158, 11, 0.38); border-color: #fbbf24; }
-    #overlay { position: fixed; inset: 0; background: rgba(10, 6, 16, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; z-index: 20; }
-    #overlay h1 { font-size: 30px; margin-bottom: 10px; color: #fbbf24; }
-    #overlay p { font-size: 17px; color: #e2e8f0; margin-bottom: 25px; max-width: 340px; line-height: 1.5; }
-    #start-btn { padding: 14px 36px; font-size: 20px; font-weight: bold; background: linear-gradient(135deg, #b45309, #fbbf24); color: #1a0f00; border: none; border-radius: 30px; }
+    body { overflow: hidden; background: #87ceeb; font-family: system-ui, sans-serif; touch-action: none; }
+    canvas { display: block; }
+
+    /* واجهة المستخدم */
+    #hud {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10;
+    }
+    #minimap {
+      width: 110px; height: 110px;
+      border-radius: 12px;
+      border: 2px solid rgba(255,255,255,0.8);
+      background: rgba(15, 23, 42, 0.85);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    #stats {
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff; padding: 8px 14px; border-radius: 10px;
+      font-size: 14px; text-align: right;
+      border: 1px solid rgba(255,255,255,0.2);
+      backdrop-filter: blur(4px);
+    }
+    #stats .speed { font-size: 20px; font-weight: bold; color: #facc15; }
+
+    /* أزرار التحكم للهاتف */
+    #controls {
+      position: fixed; bottom: 20px; left: 18px; right: 18px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      pointer-events: none; z-index: 10;
+    }
+    .ctrl-group { display: flex; gap: 12px; pointer-events: auto; }
+    .btn {
+      width: 66px; height: 66px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.6);
+      background: rgba(15, 23, 42, 0.65);
+      color: #fff; font-size: 24px; font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px);
+      active-scale: 0.92;
+    }
+    .btn:active, .btn.active { background: rgba(250, 204, 21, 0.85); color: #000; transform: scale(0.94); }
+    .btn-gas { background: rgba(34, 197, 94, 0.7); width: 72px; height: 72px; }
+    .btn-brake { background: rgba(239, 68, 68, 0.7); }
+
+    /* شاشة البداية */
+    #overlay {
+      position: fixed; inset: 0;
+      background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(30,41,59,0.92));
+      color: #fff; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      padding: 20px; z-index: 20;
+    }
+    #overlay h1 { font-size: 28px; color: #facc15; margin-bottom: 10px; }
+    #overlay p { font-size: 15px; color: #cbd5e1; max-width: 320px; margin-bottom: 24px; line-height: 1.6; }
+    #start-btn {
+      padding: 14px 36px; font-size: 18px; font-weight: bold;
+      border: none; border-radius: 30px;
+      background: linear-gradient(90deg, #f59e0b, #facc15);
+      color: #111827; cursor: pointer;
+      box-shadow: 0 6px 20px rgba(250,204,21,0.4);
+    }
   </style>
 </head>
 <body>
+
+  <!-- واجهة اللعب -->
   <div id="hud">
-    <div class="stats">
-      <div>الطابق: <span id="floor-txt">1 / 7</span></div>
-      <div>مستوى المغامر: <span id="lvl-txt" class="lvl-badge">LV.1</span></div>
-      <div>الكنوز: <span id="gold-txt">0</span> 💎</div>
+    <canvas id="minimap" width="110" height="110"></canvas>
+    <div id="stats">
+      <div>السرعة: <span class="speed" id="speed-val">0</span> كم/س</div>
+      <div id="npc-count">السكان: 0 | المرور: 0</div>
     </div>
-    <canvas id="minimap" width="105" height="105"></canvas>
   </div>
+
+  <!-- أزرار التحكم -->
   <div id="controls">
-    <div class="btn-group"><button class="ctrl-btn" id="btn-left">↺</button><button class="ctrl-btn" id="btn-right">↻</button></div>
-    <div class="btn-group"><button class="ctrl-btn" id="btn-down">↓</button><button class="ctrl-btn" id="btn-up">↑</button></div>
+    <div class="ctrl-group">
+      <div class="btn" id="btn-left">◀</div>
+      <div class="btn" id="btn-right">▶</div>
+    </div>
+    <div class="ctrl-group">
+      <div class="btn btn-brake" id="btn-down">▼</div>
+      <div class="btn btn-gas" id="btn-up">▲</div>
+    </div>
   </div>
+
+  <!-- شاشة البداية -->
   <div id="overlay">
-    <h1 id="ov-title">غزو الزنزانة ذات الـ 7 طوابق</h1>
-    <p id="ov-desc">أنت مغامر تقتحم زنزانة غامضة! اجمع الكنوز لرفع مستواك واخترق الطوابق السبعة للوصول إلى القاعة الملكية.</p>
-    <button id="start-btn">ابدأ الغزو (الطابق 1)</button>
+    <h1>المدينة المفتوحة (Mini GTA)</h1>
+    <p>قد سيارتك في شوارع المدينة، تفادَ المباني، وشاهد المشاة وسيارات المرور (NPCs) تتحرك حولك.</p>
+    <button id="start-btn">ابدأ القيادة</button>
   </div>
+
+  <!-- مكتبة Three.js -->
   <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+
   <script>
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-    let floor = parseInt(localStorage.getItem('adv_floor')) || 1;
-    let advLevel = parseInt(localStorage.getItem('adv_lvl')) || 1;
-    let gold = parseInt(localStorage.getItem('adv_gold')) || 0;
-    let mazeSize = 9, grid = [], isPlaying = false;
-    const CELL_SIZE = 3.5;
-
-    const floorThemes = [
-      { name: 'الأنفاق المظلمة', wall: '#4a3b2c', accent: '#78350f', fog: 0x0a0705, light: 0xff8c00, core: 0xef4444 },
-      { name: 'سراديب الحجر', wall: '#3f3f46', accent: '#52525b', fog: 0x09090b, light: 0xf59e0b, core: 0xf97316 },
-      { name: 'كهوف الفطر المضيء', wall: '#1e3a2f', accent: '#059669', fog: 0x04120d, light: 0x34d399, core: 0x10b981 },
-      { name: 'مناجم الكريستال الأزرق', wall: '#1e293b', accent: '#0284c7', fog: 0x050d1a, light: 0x38bdf8, core: 0x0ea5e9 },
-      { name: 'معبد السحر البنفسجي', wall: '#2e1065', accent: '#7c3aed', fog: 0x0d041c, light: 0xc084fc, core: 0xa855f7 },
-      { name: 'حصن الحرس الملكي', wall: '#451a03', accent: '#b45309', fog: 0x140802, light: 0xfbbf24, core: 0xf43f5e },
-      { name: 'القاعة الملكية (LEVEL 100)', wall: '#78350f', accent: '#fbbf24', fog: 0x1c1104, light: 0xfef08a, core: 0xffffff }
-    ];
-
-    function createFloorTexture(theme) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = theme.wall; ctx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 2000; i++) {
-        ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.25})`;
-        ctx.fillRect(Math.random() * 256, Math.random() * 256, 4, 4);
-      }
-      ctx.strokeStyle = '#111'; ctx.lineWidth = 4;
-      for (let r = 0; r < 4; r++) {
-        ctx.beginPath(); ctx.moveTo(0, r * 64); ctx.lineTo(256, r * 64); ctx.stroke();
-        const off = (r % 2) * 64;
-        for (let x = off; x < 256; x += 128) {
-          ctx.beginPath(); ctx.moveTo(x, r * 64); ctx.lineTo(x, (r + 1) * 64); ctx.stroke();
-        }
-      }
-      ctx.strokeStyle = theme.accent; ctx.lineWidth = 3;
-      ctx.strokeRect(18, 18, 220, 220);
-      ctx.beginPath(); ctx.arc(128, 128, 30, 0, Math.PI * 2); ctx.stroke();
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      return tex;
-    }
-
+    // --- الإعدادات الأساسية ---
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 65);
+    scene.background = new THREE.Color(0x7ec8e3);
+    scene.fog = new THREE.Fog(0x7ec8e3, 60, 220);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.45));
-    const torchLight = new THREE.PointLight(0xffaa44, 1.8, 18);
-    scene.add(torchLight);
+    // --- الإضاءة ---
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.8);
+    scene.add(hemiLight);
 
-    let mazeGroup = new THREE.Group(), coreMesh = null, treasures = [];
-    scene.add(mazeGroup);
-    const player = { x: 1, z: 1, rotY: 0, speed: 0, turnSpeed: 0 };
+    const dirLight = new THREE.DirectionalLight(0xfff5d6, 1.0);
+    dirLight.position.set(60, 100, 40);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 10;
+    dirLight.shadow.camera.far = 250;
+    const d = 100;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
 
-    function generateMaze(size) {
-      const m = Array.from({ length: size }, () => Array(size).fill(1));
-      function carve(x, y) {
-        m[y][x] = 0;
-        const dirs = [[0, -2], [0, 2], [-2, 0], [2, 0]].sort(() => Math.random() - 0.5);
-        for (const [dx, dy] of dirs) {
-          const nx = x + dx, ny = y + dy;
-          if (ny > 0 && ny < size - 1 && nx > 0 && nx < size - 1 && m[ny][nx] === 1) {
-            m[y + dy / 2][x + dx / 2] = 0; carve(nx, ny);
-          }
-        }
+    // --- بناء المدينة ---
+    const BLOCK_SIZE = 32;
+    const ROAD_WIDTH = 14;
+    const CELL = BLOCK_SIZE + ROAD_WIDTH; // 46
+    const GRID = 3; // مدينة من -3 إلى +3 (7x7 مربعات)
+    const buildings = []; // للتصادم والخريطة المصغرة
+
+    // الأرضية الأساسية (شوارع)
+    const groundSize = (GRID * 2 + 2) * CELL;
+    const groundGeo = new THREE.PlaneGeometry(groundSize, groundSize);
+    const groundMat = new THREE.MeshLambertMaterial({ color: 0x2c2e33 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // ألوان المباني
+    const bColors = [0xd6d3d1, 0x94a3b8, 0xcbd5e1, 0xfde68a, 0xfca5a5, 0x93c5fd, 0xa7f3d0];
+
+    function createBuilding(cx, cz) {
+      // الرصيف
+      const sideGeo = new THREE.BoxGeometry(BLOCK_SIZE, 0.35, BLOCK_SIZE);
+      const sideMat = new THREE.MeshLambertMaterial({ color: 0x9ca3af });
+      const sidewalk = new THREE.Mesh(sideGeo, sideMat);
+      sidewalk.position.set(cx, 0.17, cz);
+      sidewalk.receiveShadow = true;
+      scene.add(sidewalk);
+
+      // بناء عمارتين أو عمارة كبيرة في كل بلوك
+      const w = BLOCK_SIZE - 8;
+      const d = BLOCK_SIZE - 8;
+      const h = 12 + Math.random() * 28;
+      const color = bColors[Math.floor(Math.random() * bColors.length)];
+
+      const bGeo = new THREE.BoxGeometry(w, h, d);
+      const bMat = new THREE.MeshLambertMaterial({ color });
+      const bMesh = new THREE.Mesh(bGeo, bMat);
+      bMesh.position.set(cx, h / 2 + 0.35, cz);
+      bMesh.castShadow = true;
+      bMesh.receiveShadow = true;
+      scene.add(bMesh);
+
+      // إضافة نوافذ كشرائط بسيطة
+      const winMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+      const floors = Math.floor(h / 4);
+      for (let f = 1; f < floors; f++) {
+        const winGeo = new THREE.BoxGeometry(w + 0.2, 1.2, d - 3);
+        const win = new THREE.Mesh(winGeo, winMat);
+        win.position.set(cx, f * 3.8 + 1, cz);
+        scene.add(win);
       }
-      carve(1, 1);
-      for (let z = 1; z < size - 1; z++) {
-        for (let x = 1; x < size - 1; x++) {
-          if (m[z][x] === 0 && !(x === 1 && z === 1) && Math.random() < 0.18) m[z][x] = 3;
-        }
-      }
-      m[size - 2][size - 2] = 2;
-      return m;
-    }
-    function buildDungeon() {
-      scene.remove(mazeGroup);
-      mazeGroup = new THREE.Group();
-      treasures = [];
-      const theme = floorThemes[Math.min(floor - 1, 6)];
-      scene.background = new THREE.Color(theme.fog);
-      scene.fog = new THREE.FogExp2(theme.fog, floor === 7 ? 0.03 : 0.058);
-      torchLight.color.setHex(theme.light);
 
-      const tex = createFloorTexture(theme);
-      const totalSize = mazeSize * CELL_SIZE;
-
-      const floorMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(totalSize, totalSize),
-        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 })
+      // إضافة شجرة على زاوية الرصيف
+      const treeX = cx + BLOCK_SIZE / 2 - 2.2;
+      const treeZ = cz + BLOCK_SIZE / 2 - 2.2;
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.3, 0.4, 2.5, 6),
+        new THREE.MeshLambertMaterial({ color: 0x78350f })
       );
-      floorMesh.rotation.x = -Math.PI / 2;
-      floorMesh.position.set(totalSize / 2 - CELL_SIZE / 2, 0, totalSize / 2 - CELL_SIZE / 2);
-      mazeGroup.add(floorMesh);
-
-      const ceilMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(totalSize, totalSize),
-        new THREE.MeshStandardMaterial({ map: tex, color: 0x444444, roughness: 0.9 })
+      trunk.position.set(treeX, 1.4, treeZ);
+      scene.add(trunk);
+      const leaves = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(1.8),
+        new THREE.MeshLambertMaterial({ color: 0x15803d })
       );
-      ceilMesh.rotation.x = Math.PI / 2;
-      ceilMesh.position.set(totalSize / 2 - CELL_SIZE / 2, 3.2, totalSize / 2 - CELL_SIZE / 2);
-      mazeGroup.add(ceilMesh);
+      leaves.position.set(treeX, 3.6, treeZ);
+      leaves.castShadow = true;
+      scene.add(leaves);
 
-      const wallGeo = new THREE.BoxGeometry(CELL_SIZE, 3.2, CELL_SIZE);
-      const wallMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 });
-      const gemGeo = new THREE.OctahedronGeometry(0.35, 0);
-      const gemMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+      buildings.push({ x: cx, z: cz, hw: w / 2, hd: d / 2 });
+    }
 
-      for (let z = 0; z < mazeSize; z++) {
-        for (let x = 0; x < mazeSize; x++) {
-          if (grid[z][x] === 1) {
-            const wall = new THREE.Mesh(wallGeo, wallMat);
-            wall.position.set(x * CELL_SIZE, 1.6, z * CELL_SIZE);
-            mazeGroup.add(wall);
-          } else if (grid[z][x] === 2) {
-            coreMesh = new THREE.Mesh(
-              new THREE.OctahedronGeometry(0.95, 0),
-              new THREE.MeshBasicMaterial({ color: theme.core })
-            );
-            coreMesh.position.set(x * CELL_SIZE, 1.5, z * CELL_SIZE);
-            const coreLight = new THREE.PointLight(theme.core, 3, 16);
-            coreLight.position.copy(coreMesh.position);
-            mazeGroup.add(coreMesh, coreLight);
-          } else if (grid[z][x] === 3) {
-            const gem = new THREE.Mesh(gemGeo, gemMat);
-            gem.position.set(x * CELL_SIZE, 0.9, z * CELL_SIZE);
-            gem.userData = { gx: x, gz: z };
-            mazeGroup.add(gem);
-            treasures.push(gem);
-          }
+    // خطوط الشارع الصفراء المتقطعة
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    for (let i = -GRID; i <= GRID; i++) {
+      for (let j = -GRID; j <= GRID; j++) {
+        // اترك تقاطع المنتصف فارغاً لبدء اللاعب
+        const cx = i * CELL + CELL / 2;
+        const cz = j * CELL + CELL / 2;
+        if (Math.abs(i) < GRID && Math.abs(j) < GRID) {
+          createBuilding(cx, cz);
         }
       }
-      scene.add(mazeGroup);
-    }
+      // خطوط أفقية ورأسية
+      const roadPos = i * CELL;
+      for (let k = -GRID * CELL; k <= GRID * CELL; k += 8) {
+        const l1 = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.4), lineMat);
+        l1.rotation.x = -Math.PI / 2;
+        l1.position.set(k, 0.03, roadPos);
+        scene.add(l1);
 
-    function updateHUD() {
-      document.getElementById('floor-txt').textContent = `${floor} / 7`;
-      document.getElementById('lvl-txt').textContent = `LV.${Math.min(advLevel, 100)}`;
-      document.getElementById('gold-txt').textContent = gold;
-    }
-
-    function initFloor() {
-      mazeSize = 7 + floor * 2;
-      if (mazeSize % 2 === 0) mazeSize++;
-      grid = generateMaze(mazeSize);
-      buildDungeon();
-      player.x = CELL_SIZE; player.z = CELL_SIZE; player.rotY = Math.PI;
-      updateHUD();
-    }
-
-    function canMove(nx, nz) {
-      const m = 0.75;
-      for (const [cx, cz] of [[nx - m, nz - m], [nx + m, nz - m], [nx - m, nz + m], [nx + m, nz + m]]) {
-        const gx = Math.round(cx / CELL_SIZE), gz = Math.round(cz / CELL_SIZE);
-        if (gz < 0 || gz >= mazeSize || gx < 0 || gx >= mazeSize || grid[gz][gx] === 1) return false;
+        const l2 = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 4), lineMat);
+        l2.rotation.x = -Math.PI / 2;
+        l2.position.set(roadPos, 0.03, k);
+        scene.add(l2);
       }
-      return true;
-    }
-    function save() {
-      try { localStorage.setItem('adv_floor', floor); localStorage.setItem('adv_lvl', advLevel); localStorage.setItem('adv_gold', gold); } catch (e) {}
     }
 
-    // ===== التحكم =====
+    // --- إنشاء سيارة اللاعب ---
+    function createCarMesh(bodyColor) {
+      const car = new THREE.Group();
+      // الهيكل السفلي
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 0.85, 4.4),
+        new THREE.MeshLambertMaterial({ color: bodyColor })
+      );
+      body.position.y = 0.75;
+      body.castShadow = true;
+      car.add(body);
+
+      // المقصورة العلوية
+      const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(1.9, 0.75, 2.2),
+        new THREE.MeshLambertMaterial({ color: 0x1e293b })
+      );
+      cabin.position.set(0, 1.45, -0.2);
+      cabin.castShadow = true;
+      car.add(cabin);
+
+      // المصابيح الأمامية
+      const headMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const hl1 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.25, 0.1), headMat);
+      hl1.position.set(-0.7, 0.8, 2.22);
+      const hl2 = hl1.clone(); hl2.position.x = 0.7;
+      car.add(hl1, hl2);
+
+      // المصابيح الخلفية
+      const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+      const tl1 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.25, 0.1), tailMat);
+      tl1.position.set(-0.7, 0.8, -2.22);
+      const tl2 = tl1.clone(); tl2.position.x = 0.7;
+      car.add(tl1, tl2);
+
+      // العجلات
+      const wGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.35, 12);
+      const wMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
+      wGeo.rotateZ(Math.PI / 2);
+      const wheelPos = [[-1.15, 0.42, 1.3], [1.15, 0.42, 1.3], [-1.15, 0.42, -1.3], [1.15, 0.42, -1.3]];
+      wheelPos.forEach(p => {
+        const w = new THREE.Mesh(wGeo, wMat);
+        w.position.set(p[0], p[1], p[2]);
+        car.add(w);
+      });
+
+      return car;
+    }
+
+    const playerCar = createCarMesh(0xe11d48); // سيارة رياضية حمراء
+    playerCar.position.set(0, 0, 0);
+    scene.add(playerCar);
+
+    // --- الشخصيات غير اللاعبة (NPCs): المشاة ---
+    const pedestrians = [];
+    const shirtColors = [0x3b82f6, 0x10b981, 0xf97316, 0x8b5cf6, 0xec4899, 0xffffff];
+
+    function createPedestrian() {
+      const ped = new THREE.Group();
+      const shirt = shirtColors[Math.floor(Math.random() * shirtColors.length)];
+
+      // الرأس
+      const head = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 0.45, 0.45),
+        new THREE.MeshLambertMaterial({ color: 0xf1c27d })
+      );
+      head.position.y = 1.65;
+      head.castShadow = true;
+      ped.add(head);
+
+      // الجسم
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.7, 0.3),
+        new THREE.MeshLambertMaterial({ color: shirt })
+      );
+      torso.position.y = 1.05;
+      torso.castShadow = true;
+      ped.add(torso);
+
+      // الأرجل
+      const legGeo = new THREE.BoxGeometry(0.22, 0.7, 0.25);
+      const legMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      const legL = new THREE.Mesh(legGeo, legMat);
+      legL.position.set(-0.15, 0.35, 0);
+      const legR = new THREE.Mesh(legGeo, legMat);
+      legR.position.set(0.15, 0.35, 0);
+      ped.add(legL, legR);
+
+      ped.userData = { legL, legR };
+      return ped;
+    }
+
+    // توزيع 24 شخصاً يتمشون على الأرصفة
+    for (let i = 0; i < 24; i++) {
+      const mesh = createPedestrian();
+      const axis = Math.random() > 0.5 ? 'x' : 'z';
+      const roadLine = (Math.floor(Math.random() * (GRID * 2 - 1)) - (GRID - 1)) * CELL;
+      const offset = (Math.random() > 0.5 ? 1 : -1) * (ROAD_WIDTH / 2 + 1.5);
+      const posAlong = (Math.random() - 0.5) * GRID * CELL * 1.6;
+      const speed = 2.5 + Math.random() * 2;
+      const dir = Math.random() > 0.5 ? 1 : -1;
+
+      if (axis === 'x') {
+        mesh.position.set(posAlong, 0.35, roadLine + offset);
+        mesh.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      } else {
+        mesh.position.set(roadLine + offset, 0.35, posAlong);
+        mesh.rotation.y = dir > 0 ? 0 : Math.PI;
+      }
+
+      scene.add(mesh);
+      pedestrians.push({ mesh, axis, speed, dir, phase: Math.random() * 10 });
+    }
+
+    // --- الشخصيات غير اللاعبة (NPCs): سيارات المرور ---
+    const trafficCars = [];
+    const trafficColors = [0x2563eb, 0xf59e0b, 0x10b981, 0xf8fafc, 0x475569, 0x7c3aed];
+    for (let i = 0; i < 10; i++) {
+      const color = trafficColors[i % trafficColors.length];
+      const mesh = createCarMesh(color);
+      const axis = i % 2 === 0 ? 'x' : 'z';
+      const roadLine = (Math.floor(Math.random() * (GRID * 2 - 1)) - (GRID - 1)) * CELL;
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      const laneOffset = dir * 3.2;
+      const posAlong = (Math.random() - 0.5) * GRID * CELL * 1.5;
+
+      if (axis === 'x') {
+        mesh.position.set(posAlong, 0, roadLine - laneOffset);
+        mesh.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      } else {
+        mesh.position.set(roadLine + laneOffset, 0, posAlong);
+        mesh.rotation.y = dir > 0 ? 0 : Math.PI;
+      }
+      scene.add(mesh);
+      trafficCars.push({ mesh, axis, dir, speed: 12 + Math.random() * 8 });
+    }
+
+    document.getElementById('npc-count').textContent = `السكان: ${pedestrians.length} | المرور: ${trafficCars.length}`;
+
+    // --- نظام التحكم ---
     const keys = { up: false, down: false, left: false, right: false };
-    function bindBtn(id, key) {
-      const el = document.getElementById(id);
-      const on = e => { e.preventDefault(); keys[key] = true; };
-      const off = e => { e.preventDefault(); keys[key] = false; };
-      el.addEventListener('touchstart', on, { passive: false });
-      el.addEventListener('touchend', off, { passive: false });
-      el.addEventListener('touchcancel', off, { passive: false });
-      el.addEventListener('mousedown', on);
-      el.addEventListener('mouseup', off);
-      el.addEventListener('mouseleave', off);
-    }
-    [['btn-up', 'up'], ['btn-down', 'down'], ['btn-left', 'left'], ['btn-right', 'right']].forEach(([i, k]) => bindBtn(i, k));
-    const keyMap = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
-    addEventListener('keydown', e => { const k = keyMap[e.key]; if (k) { keys[k] = true; e.preventDefault(); } });
-    addEventListener('keyup', e => { const k = keyMap[e.key]; if (k) keys[k] = false; });
 
-    // ===== الشاشات =====
-    function showOverlay(title, desc, btn) {
-      document.getElementById('ov-title').textContent = title;
-      document.getElementById('ov-desc').textContent = desc;
-      document.getElementById('start-btn').textContent = btn;
-      document.getElementById('overlay').style.display = 'flex';
-      isPlaying = false;
-      keys.up = keys.down = keys.left = keys.right = false;
+    function bindTouch(id, key) {
+      const el = document.getElementById(id);
+      const start = (e) => { e.preventDefault(); keys[key] = true; el.classList.add('active'); };
+      const end = (e) => { e.preventDefault(); keys[key] = false; el.classList.remove('active'); };
+      el.addEventListener('touchstart', start);
+      el.addEventListener('touchend', end);
+      el.addEventListener('touchcancel', end);
+      el.addEventListener('mousedown', start);
+      el.addEventListener('mouseup', end);
+      el.addEventListener('mouseleave', end);
     }
+    bindTouch('btn-up', 'up');
+    bindTouch('btn-down', 'down');
+    bindTouch('btn-left', 'left');
+    bindTouch('btn-right', 'right');
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
+      if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
+      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
+      if (e.key === 'ArrowDown' || e.key === 's') keys.down = false;
+      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+    });
+
+    // --- فيزياء السيارة ---
+    let speed = 0;
+    let angle = 0;
+    let isPlaying = false;
+    const maxSpeed = 38;
+    const reverseSpeed = -14;
+
+    function checkCollision(nx, nz) {
+      const limit = GRID * CELL;
+      if (Math.abs(nx) > limit || Math.abs(nz) > limit) return true;
+      const r = 1.6;
+      for (let b of buildings) {
+        if (nx > b.x - b.hw - r && nx < b.x + b.hw + r &&
+            nz > b.z - b.hd - r && nz < b.z + b.hd + r) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // --- الخريطة المصغرة (Mini-map) ---
+    const mapCanvas = document.getElementById('minimap');
+    const ctx = mapCanvas.getContext('2d');
+    const speedEl = document.getElementById('speed-val');
+
+    function drawMinimap() {
+      const w = mapCanvas.width;
+      const scale = 0.45;
+      const cx = w / 2;
+      const cy = w / 2;
+
+      ctx.clearRect(0, 0, w, w);
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // المباني
+      ctx.fillStyle = '#475569';
+      for (let b of buildings) {
+        const bx = (b.x - playerCar.position.x) * scale;
+        const bz = (b.z - playerCar.position.z) * scale;
+        ctx.fillRect(bx - b.hw * scale, bz - b.hd * scale, b.hw * 2 * scale, b.hd * 2 * scale);
+      }
+
+      // المشاة (نقاط خضراء)
+      ctx.fillStyle = '#4ade80';
+      for (let p of pedestrians) {
+        const px = (p.mesh.position.x - playerCar.position.x) * scale;
+        const pz = (p.mesh.position.z - playerCar.position.z) * scale;
+        ctx.fillRect(px - 1.5, pz - 1.5, 3, 3);
+      }
+
+      // سيارات المرور (نقاط زرقاء)
+      ctx.fillStyle = '#60a5fa';
+      for (let t of trafficCars) {
+        const tx = (t.mesh.position.x - playerCar.position.x) * scale;
+        const tz = (t.mesh.position.z - playerCar.position.z) * scale;
+        ctx.fillRect(tx - 2, tz - 2, 4, 4);
+      }
+
+      // اللاعب (مثلث أصفر في المنتصف)
+      ctx.rotate(-angle + Math.PI);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.lineTo(-4, 4);
+      ctx.lineTo(4, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // --- حلقة اللعبة الرئيسية ---
+    const clock = new THREE.Clock();
+    const bound = GRID * CELL;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (isPlaying) {
+        // تسارع وفرملة
+        if (keys.up) speed += 28 * dt;
+        else if (keys.down) speed -= 32 * dt;
+        else speed *= Math.pow(0.25, dt); // احتكاك طبيعي
+
+        speed = Math.max(reverseSpeed, Math.min(maxSpeed, speed));
+
+        // توجيه السيارة
+        if (Math.abs(speed) > 0.5) {
+          const turnDir = speed > 0 ? 1 : -1;
+          if (keys.left) angle += 2.3 * dt * turnDir;
+          if (keys.right) angle -= 2.3 * dt * turnDir;
+        }
+
+        const nx = playerCar.position.x + Math.sin(angle) * speed * dt;
+        const nz = playerCar.position.z + Math.cos(angle) * speed * dt;
+
+        if (!checkCollision(nx, nz)) {
+          playerCar.position.x = nx;
+          playerCar.position.z = nz;
+        } else {
+          speed *= -0.35; // ارتداد خفيف عند الاصطدام
+        }
+
+        playerCar.rotation.y = angle;
+        speedEl.textContent = Math.round(Math.abs(speed) * 3.2);
+      }
+
+      // تحريك المشاة (NPCs)
+      for (let p of pedestrians) {
+        p.phase += dt * p.speed * 3;
+        const swing = Math.sin(p.phase) * 0.45;
+        p.mesh.userData.legL.rotation.x = swing;
+        p.mesh.userData.legR.rotation.x = -swing;
+
+        if (p.axis === 'x') {
+          p.mesh.position.x += p.dir * p.speed * dt;
+          if (Math.abs(p.mesh.position.x) > bound - 10) {
+            p.dir *= -1;
+            p.mesh.rotation.y = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          }
+        } else {
+          p.mesh.position.z += p.dir * p.speed * dt;
+          if (Math.abs(p.mesh.position.z) > bound - 10) {
+            p.dir *= -1;
+            p.mesh.rotation.y = p.dir > 0 ? 0 : Math.PI;
+          }
+        }
+      }
+
+      // تحريك سيارات المرور (NPCs)
+      for (let t of trafficCars) {
+        if (t.axis === 'x') {
+          t.mesh.position.x += t.dir * t.speed * dt;
+          if (t.mesh.position.x > bound) t.mesh.position.x = -bound;
+          if (t.mesh.position.x < -bound) t.mesh.position.x = bound;
+        } else {
+          t.mesh.position.z += t.dir * t.speed * dt;
+          if (t.mesh.position.z > bound) t.mesh.position.z = -bound;
+          if (t.mesh.position.z < -bound) t.mesh.position.z = bound;
+        }
+      }
+
+      // كاميرا منظور الشخص الثالث تلاحق السيارة بسلاسة
+      const camOffset = new THREE.Vector3(
+        playerCar.position.x - Math.sin(angle) * 14,
+        playerCar.position.y + 6.5,
+        playerCar.position.z - Math.cos(angle) * 14
+      );
+      camera.position.lerp(camOffset, 0.12);
+      camera.lookAt(
+        playerCar.position.x + Math.sin(angle) * 4,
+        playerCar.position.y + 1.5,
+        playerCar.position.z + Math.cos(angle) * 4
+      );
+
+      drawMinimap();
+      renderer.render(scene, camera);
+    }
+
+    // زر البدء
     document.getElementById('start-btn').addEventListener('click', () => {
       document.getElementById('overlay').style.display = 'none';
       isPlaying = true;
     });
 
-    function reachCore() {
-      if (floor < 7) {
-        floor++;
-        save();
-        initFloor();
-        showOverlay('نجحت في اجتياز الطابق ' + (floor - 1) + '!', 'الآن: ' + floorThemes[floor - 1].name + '. المتاهة أكبر والظلام أكثف.', 'انزل إلى الطابق ' + floor);
-      } else {
-        const total = gold;
-        floor = 1; gold = 0; advLevel = 1;
-        save();
-        initFloor();
-        showOverlay('🏆 أنت ملك الزنزانة!', 'وصلت القاعة الملكية (LEVEL 100) وجمعت ' + total + ' من الكنوز. هل تجرؤ على غزو جديد؟', 'ابدأ غزوًا جديدًا');
-      }
-    }
-
-    // ===== الخريطة المصغرة =====
-    const minimap = document.getElementById('minimap'), mctx = minimap.getContext('2d');
-    function drawMinimap() {
-      const s = 105 / mazeSize;
-      mctx.clearRect(0, 0, 105, 105);
-      for (let z = 0; z < mazeSize; z++) {
-        for (let x = 0; x < mazeSize; x++) {
-          const v = grid[z][x];
-          if (v === 1) { mctx.fillStyle = '#44403c'; mctx.fillRect(x * s, z * s, s + 0.5, s + 0.5); }
-          else if (v === 2) { mctx.fillStyle = '#f43f5e'; mctx.fillRect(x * s, z * s, s + 0.5, s + 0.5); }
-          else if (v === 3) { mctx.fillStyle = '#fbbf24'; mctx.fillRect(x * s + s * 0.3, z * s + s * 0.3, s * 0.4, s * 0.4); }
-        }
-      }
-      const px = (player.x / CELL_SIZE + 0.5) * s, pz = (player.z / CELL_SIZE + 0.5) * s;
-      mctx.fillStyle = '#38bdf8';
-      mctx.beginPath(); mctx.arc(px, pz, Math.max(2.2, s * 0.35), 0, Math.PI * 2); mctx.fill();
-      mctx.strokeStyle = '#38bdf8'; mctx.lineWidth = 1.5;
-      mctx.beginPath(); mctx.moveTo(px, pz);
-      mctx.lineTo(px - Math.sin(player.rotY) * s * 1.2, pz - Math.cos(player.rotY) * s * 1.2);
-      mctx.stroke();
-    }
-
-    // ===== حلقة اللعبة =====
-    let last = performance.now();
-    function loop(now) {
-      requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      const t = now / 1000;
-
-      if (isPlaying) {
-        const turn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
-        player.rotY += turn * 2.2 * dt;
-        const mv = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
-        if (mv) {
-          const sp = mv > 0 ? 4.5 : 3;
-          const nx = player.x - Math.sin(player.rotY) * mv * sp * dt;
-          const nz = player.z - Math.cos(player.rotY) * mv * sp * dt;
-          if (canMove(nx, player.z)) player.x = nx;
-          if (canMove(player.x, nz)) player.z = nz;
-        }
-        for (let i = treasures.length - 1; i >= 0; i--) {
-          const g = treasures[i];
-          if (Math.hypot(g.position.x - player.x, g.position.z - player.z) < 1.3) {
-            grid[g.userData.gz][g.userData.gx] = 0;
-            mazeGroup.remove(g);
-            treasures.splice(i, 1);
-            gold += 10;
-            advLevel = Math.min(99, 1 + Math.floor(gold / 40));
-            save();
-            updateHUD();
-          }
-        }
-        if (coreMesh && Math.hypot(coreMesh.position.x - player.x, coreMesh.position.z - player.z) < 1.7) reachCore();
-      }
-
-      treasures.forEach(g => { g.rotation.y = t * 2; g.position.y = 0.9 + Math.sin(t * 3 + g.userData.gx) * 0.12; });
-      if (coreMesh) { coreMesh.rotation.y = t; coreMesh.rotation.x = t * 0.6; }
-      camera.position.set(player.x, 1.5, player.z);
-      camera.rotation.y = player.rotY;
-      torchLight.position.set(player.x, 1.6, player.z);
-      renderer.render(scene, camera);
-      drawMinimap();
-    }
-
-    addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight;
+    // تعديل الشاشة عند تغيير الحجم أو تدوير الهاتف
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
+      renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // ===== البداية =====
-    floor = Math.min(Math.max(floor, 1), 7);
-    initFloor();
-    document.getElementById('start-btn').textContent = floor > 1 ? 'تابع الغزو (الطابق ' + floor + ')' : 'ابدأ الغزو (الطابق 1)';
-    requestAnimationFrame(loop);
+    animate();
   </script>
 </body>
 </html>
