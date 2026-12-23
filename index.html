@@ -206,3 +206,133 @@
       }
       return true;
     }
+    function save() {
+      try { localStorage.setItem('adv_floor', floor); localStorage.setItem('adv_lvl', advLevel); localStorage.setItem('adv_gold', gold); } catch (e) {}
+    }
+
+    // ===== التحكم =====
+    const keys = { up: false, down: false, left: false, right: false };
+    function bindBtn(id, key) {
+      const el = document.getElementById(id);
+      const on = e => { e.preventDefault(); keys[key] = true; };
+      const off = e => { e.preventDefault(); keys[key] = false; };
+      el.addEventListener('touchstart', on, { passive: false });
+      el.addEventListener('touchend', off, { passive: false });
+      el.addEventListener('touchcancel', off, { passive: false });
+      el.addEventListener('mousedown', on);
+      el.addEventListener('mouseup', off);
+      el.addEventListener('mouseleave', off);
+    }
+    [['btn-up', 'up'], ['btn-down', 'down'], ['btn-left', 'left'], ['btn-right', 'right']].forEach(([i, k]) => bindBtn(i, k));
+    const keyMap = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
+    addEventListener('keydown', e => { const k = keyMap[e.key]; if (k) { keys[k] = true; e.preventDefault(); } });
+    addEventListener('keyup', e => { const k = keyMap[e.key]; if (k) keys[k] = false; });
+
+    // ===== الشاشات =====
+    function showOverlay(title, desc, btn) {
+      document.getElementById('ov-title').textContent = title;
+      document.getElementById('ov-desc').textContent = desc;
+      document.getElementById('start-btn').textContent = btn;
+      document.getElementById('overlay').style.display = 'flex';
+      isPlaying = false;
+      keys.up = keys.down = keys.left = keys.right = false;
+    }
+    document.getElementById('start-btn').addEventListener('click', () => {
+      document.getElementById('overlay').style.display = 'none';
+      isPlaying = true;
+    });
+
+    function reachCore() {
+      if (floor < 7) {
+        floor++;
+        save();
+        initFloor();
+        showOverlay('نجحت في اجتياز الطابق ' + (floor - 1) + '!', 'الآن: ' + floorThemes[floor - 1].name + '. المتاهة أكبر والظلام أكثف.', 'انزل إلى الطابق ' + floor);
+      } else {
+        const total = gold;
+        floor = 1; gold = 0; advLevel = 1;
+        save();
+        initFloor();
+        showOverlay('🏆 أنت ملك الزنزانة!', 'وصلت القاعة الملكية (LEVEL 100) وجمعت ' + total + ' من الكنوز. هل تجرؤ على غزو جديد؟', 'ابدأ غزوًا جديدًا');
+      }
+    }
+
+    // ===== الخريطة المصغرة =====
+    const minimap = document.getElementById('minimap'), mctx = minimap.getContext('2d');
+    function drawMinimap() {
+      const s = 105 / mazeSize;
+      mctx.clearRect(0, 0, 105, 105);
+      for (let z = 0; z < mazeSize; z++) {
+        for (let x = 0; x < mazeSize; x++) {
+          const v = grid[z][x];
+          if (v === 1) { mctx.fillStyle = '#44403c'; mctx.fillRect(x * s, z * s, s + 0.5, s + 0.5); }
+          else if (v === 2) { mctx.fillStyle = '#f43f5e'; mctx.fillRect(x * s, z * s, s + 0.5, s + 0.5); }
+          else if (v === 3) { mctx.fillStyle = '#fbbf24'; mctx.fillRect(x * s + s * 0.3, z * s + s * 0.3, s * 0.4, s * 0.4); }
+        }
+      }
+      const px = (player.x / CELL_SIZE + 0.5) * s, pz = (player.z / CELL_SIZE + 0.5) * s;
+      mctx.fillStyle = '#38bdf8';
+      mctx.beginPath(); mctx.arc(px, pz, Math.max(2.2, s * 0.35), 0, Math.PI * 2); mctx.fill();
+      mctx.strokeStyle = '#38bdf8'; mctx.lineWidth = 1.5;
+      mctx.beginPath(); mctx.moveTo(px, pz);
+      mctx.lineTo(px - Math.sin(player.rotY) * s * 1.2, pz - Math.cos(player.rotY) * s * 1.2);
+      mctx.stroke();
+    }
+
+    // ===== حلقة اللعبة =====
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      const t = now / 1000;
+
+      if (isPlaying) {
+        const turn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+        player.rotY += turn * 2.2 * dt;
+        const mv = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+        if (mv) {
+          const sp = mv > 0 ? 4.5 : 3;
+          const nx = player.x - Math.sin(player.rotY) * mv * sp * dt;
+          const nz = player.z - Math.cos(player.rotY) * mv * sp * dt;
+          if (canMove(nx, player.z)) player.x = nx;
+          if (canMove(player.x, nz)) player.z = nz;
+        }
+        for (let i = treasures.length - 1; i >= 0; i--) {
+          const g = treasures[i];
+          if (Math.hypot(g.position.x - player.x, g.position.z - player.z) < 1.3) {
+            grid[g.userData.gz][g.userData.gx] = 0;
+            mazeGroup.remove(g);
+            treasures.splice(i, 1);
+            gold += 10;
+            advLevel = Math.min(99, 1 + Math.floor(gold / 40));
+            save();
+            updateHUD();
+          }
+        }
+        if (coreMesh && Math.hypot(coreMesh.position.x - player.x, coreMesh.position.z - player.z) < 1.7) reachCore();
+      }
+
+      treasures.forEach(g => { g.rotation.y = t * 2; g.position.y = 0.9 + Math.sin(t * 3 + g.userData.gx) * 0.12; });
+      if (coreMesh) { coreMesh.rotation.y = t; coreMesh.rotation.x = t * 0.6; }
+      camera.position.set(player.x, 1.5, player.z);
+      camera.rotation.y = player.rotY;
+      torchLight.position.set(player.x, 1.6, player.z);
+      renderer.render(scene, camera);
+      drawMinimap();
+    }
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    // ===== البداية =====
+    floor = Math.min(Math.max(floor, 1), 7);
+    initFloor();
+    document.getElementById('start-btn').textContent = floor > 1 ? 'تابع الغزو (الطابق ' + floor + ')' : 'ابدأ الغزو (الطابق 1)';
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
