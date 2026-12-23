@@ -3,61 +3,106 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>متاهة 3D</title>
+  <title>متاهة الأهرامات 3D</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body { overflow: hidden; background: #0a0a0f; font-family: system-ui, sans-serif; color: #fff; }
+    body { overflow: hidden; background: #0c0905; font-family: system-ui, sans-serif; color: #f5deb3; }
     canvas { display: block; width: 100vw; height: 100vh; }
     #hud { position: fixed; top: 15px; left: 15px; right: 15px; display: flex; justify-content: space-between; pointer-events: none; z-index: 10; }
-    .stats { background: rgba(15, 20, 35, 0.75); padding: 10px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.15); font-size: 16px; font-weight: bold; }
-    .stats span { color: #38bdf8; }
-    #minimap { width: 110px; height: 110px; border-radius: 14px; background: rgba(10, 15, 25, 0.85); border: 2px solid #38bdf8; }
+    .stats { background: rgba(25, 18, 10, 0.8); padding: 10px 16px; border-radius: 12px; border: 1px solid #b47b38; font-size: 16px; font-weight: bold; }
+    .stats span { color: #fbbf24; }
+    #minimap { width: 105px; height: 105px; border-radius: 12px; background: rgba(15, 10, 5, 0.85); border: 2px solid #b47b38; }
     #controls { position: fixed; bottom: 25px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: flex-end; z-index: 10; pointer-events: none; }
     .btn-group { display: flex; gap: 12px; pointer-events: auto; }
-    .ctrl-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.3); color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
-    .ctrl-btn:active { background: rgba(56, 189, 248, 0.5); }
-    #btn-up { width: 78px; height: 78px; background: rgba(56, 189, 248, 0.25); border-color: #38bdf8; }
-    #overlay { position: fixed; inset: 0; background: rgba(8, 12, 22, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; z-index: 20; }
-    #overlay h1 { font-size: 32px; margin-bottom: 10px; color: #38bdf8; }
-    #overlay p { font-size: 18px; color: #cbd5e1; margin-bottom: 25px; }
-    #start-btn { padding: 14px 36px; font-size: 20px; font-weight: bold; background: #0284c7; color: #fff; border: none; border-radius: 30px; }
+    .ctrl-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(180, 123, 56, 0.25); border: 2px solid #d97706; color: #fef3c7; font-size: 26px; display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
+    .ctrl-btn:active { background: rgba(217, 119, 6, 0.6); }
+    #btn-up { width: 78px; height: 78px; background: rgba(217, 119, 6, 0.35); border-color: #fbbf24; }
+    #overlay { position: fixed; inset: 0; background: rgba(12, 8, 4, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; z-index: 20; }
+    #overlay h1 { font-size: 32px; margin-bottom: 10px; color: #fbbf24; }
+    #overlay p { font-size: 18px; color: #e7e5e4; margin-bottom: 25px; }
+    #start-btn { padding: 14px 36px; font-size: 20px; font-weight: bold; background: linear-gradient(135deg, #b45309, #f59e0b); color: #fff; border: none; border-radius: 30px; }
   </style>
 </head>
 <body>
   <div id="hud">
-    <div class="stats"><div>المرحلة: <span id="lvl-txt">1</span></div><div>الوقت: <span id="time-txt">0</span>ث</div></div>
-    <canvas id="minimap" width="110" height="110"></canvas>
+    <div class="stats"><div>الممر: <span id="lvl-txt">1</span></div><div>الوقت: <span id="time-txt">0</span>ث</div></div>
+    <canvas id="minimap" width="105" height="105"></canvas>
   </div>
   <div id="controls">
     <div class="btn-group"><button class="ctrl-btn" id="btn-left">↺</button><button class="ctrl-btn" id="btn-right">↻</button></div>
     <div class="btn-group"><button class="ctrl-btn" id="btn-down">↓</button><button class="ctrl-btn" id="btn-up">↑</button></div>
   </div>
   <div id="overlay">
-    <h1 id="ov-title">متاهة 3D</h1>
-    <p id="ov-desc">ابحث عن البوابة الخضراء للخروج!</p>
-    <button id="start-btn">ابدأ اللعب</button>
+    <h1 id="ov-title">أنفاق الأهرامات 3D</h1>
+    <p id="ov-desc">استكشف الممرات الحجرية وابحث عن البوابة الذهبية المضيئة!</p>
+    <button id="start-btn">ادخل النفق</button>
   </div>
   <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-    let level = parseInt(localStorage.getItem('maze3d_lvl')) || 1;
+    let level = parseInt(localStorage.getItem('pyr_lvl')) || 1;
     let mazeSize = Math.min(7 + level * 2, 25), grid = [], timer = 0, timerInterval = null, isPlaying = false;
-    const CELL_SIZE = 4;
+    const CELL_SIZE = 3.4;
+
+    // توليد خامة حجرية أثرية بالرسم البرمجي
+    function createStoneTexture(isFloor) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = isFloor ? '#3d2c1e' : '#6b4f35';
+      ctx.fillRect(0, 0, 256, 256);
+
+      // حبيبات الصخر
+      for (let i = 0; i < 3500; i++) {
+        const v = Math.random() * 40 - 20;
+        ctx.fillStyle = `rgba(${110 + v}, ${80 + v}, ${50 + v}, 0.25)`;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+      }
+
+      // فواصل الحجارة المنحوتة
+      ctx.strokeStyle = '#261a10';
+      ctx.lineWidth = 4;
+      const rows = isFloor ? 4 : 4;
+      const h = 256 / rows;
+      for (let r = 0; r < rows; r++) {
+        ctx.beginPath(); ctx.moveTo(0, r * h); ctx.lineTo(256, r * h); ctx.stroke();
+        const offset = (r % 2) * 64;
+        for (let x = offset; x < 256; x += 128) {
+          ctx.beginPath(); ctx.moveTo(x, r * h); ctx.lineTo(x, (r + 1) * h); ctx.stroke();
+        }
+      }
+
+      // نقوش هيروغليفية ذهبية خفيفة على الجدران
+      if (!isFloor) {
+        ctx.strokeStyle = 'rgba(217, 155, 65, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(20, 20, 216, 216);
+        ctx.beginPath(); ctx.arc(128, 128, 28, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(128, 85); ctx.lineTo(128, 171); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const wallTex = createStoneTexture(false);
+    const floorTex = createStoneTexture(true);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x070a12);
-    scene.fog = new THREE.FogExp2(0x070a12, 0.045);
+    scene.background = new THREE.Color(0x0a0704);
+    scene.fog = new THREE.FogExp2(0x0a0704, 0.065);
 
-    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 60);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0x405070, 0.9));
-    const playerLight = new THREE.PointLight(0x38bdf8, 1.4, 18);
-    scene.add(playerLight);
+    scene.add(new THREE.AmbientLight(0x4a3520, 0.55));
+    // ضوء الشعلة بيد اللاعب
+    const torchLight = new THREE.PointLight(0xff9933, 1.8, 16);
+    scene.add(torchLight);
 
     let mazeGroup = new THREE.Group(), goalMesh = null;
     scene.add(mazeGroup);
@@ -84,32 +129,45 @@
     function build3DMaze() {
       scene.remove(mazeGroup);
       mazeGroup = new THREE.Group();
+      const totalSize = mazeSize * CELL_SIZE;
+
+      // الأرضية الحجرية
+      floorTex.repeat.set(mazeSize, mazeSize);
       const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(mazeSize * CELL_SIZE, mazeSize * CELL_SIZE),
-        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 })
+        new THREE.PlaneGeometry(totalSize, totalSize),
+        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.9 })
       );
       floor.rotation.x = -Math.PI / 2;
-      floor.position.set((mazeSize * CELL_SIZE) / 2 - CELL_SIZE / 2, 0, (mazeSize * CELL_SIZE) / 2 - CELL_SIZE / 2);
+      floor.position.set(totalSize / 2 - CELL_SIZE / 2, 0, totalSize / 2 - CELL_SIZE / 2);
       mazeGroup.add(floor);
 
-      const wallGeo = new THREE.BoxGeometry(CELL_SIZE, 3.6, CELL_SIZE);
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
-      const edgeMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25 });
+      // سقف النفق الصخري المنخفض
+      const ceil = new THREE.Mesh(
+        new THREE.PlaneGeometry(totalSize, totalSize),
+        new THREE.MeshStandardMaterial({ map: floorTex, color: 0x554433, roughness: 0.95 })
+      );
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.set(totalSize / 2 - CELL_SIZE / 2, 3.1, totalSize / 2 - CELL_SIZE / 2);
+      mazeGroup.add(ceil);
+
+      // الجدران الأثرية
+      const wallGeo = new THREE.BoxGeometry(CELL_SIZE, 3.1, CELL_SIZE);
+      const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 });
 
       for (let z = 0; z < mazeSize; z++) {
         for (let x = 0; x < mazeSize; x++) {
           if (grid[z][x] === 1) {
             const wall = new THREE.Mesh(wallGeo, wallMat);
-            wall.position.set(x * CELL_SIZE, 1.8, z * CELL_SIZE);
-            wall.add(new THREE.LineSegments(new THREE.EdgesGeometry(wallGeo), edgeMat));
+            wall.position.set(x * CELL_SIZE, 1.55, z * CELL_SIZE);
             mazeGroup.add(wall);
           } else if (grid[z][x] === 2) {
+            // البوابة الذهبية المضيئة
             goalMesh = new THREE.Mesh(
-              new THREE.CylinderGeometry(1.1, 1.1, 3.4, 20),
-              new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.85 })
+              new THREE.BoxGeometry(1.6, 2.8, 1.6),
+              new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
             );
-            goalMesh.position.set(x * CELL_SIZE, 1.7, z * CELL_SIZE);
-            const goalLight = new THREE.PointLight(0x10b981, 2, 14);
+            goalMesh.position.set(x * CELL_SIZE, 1.4, z * CELL_SIZE);
+            const goalLight = new THREE.PointLight(0xfbbf24, 2.5, 14);
             goalLight.position.copy(goalMesh.position);
             mazeGroup.add(goalMesh, goalLight);
           }
@@ -129,7 +187,7 @@
     }
 
     function canMove(nx, nz) {
-      const m = 0.85;
+      const m = 0.75;
       for (const [cx, cz] of [[nx - m, nz - m], [nx + m, nz - m], [nx - m, nz + m], [nx + m, nz + m]]) {
         const gx = Math.round(cx / CELL_SIZE), gz = Math.round(cz / CELL_SIZE);
         if (gz < 0 || gz >= mazeSize || gx < 0 || gx >= mazeSize || grid[gz][gx] === 1) return false;
@@ -139,17 +197,17 @@
 
     const mCtx = document.getElementById('minimap').getContext('2d');
     function drawMinimap() {
-      mCtx.clearRect(0, 0, 110, 110);
-      const scale = 110 / mazeSize;
+      mCtx.clearRect(0, 0, 105, 105);
+      const scale = 105 / mazeSize;
       for (let z = 0; z < mazeSize; z++) {
         for (let x = 0; x < mazeSize; x++) {
           if (grid[z][x] === 1 || grid[z][x] === 2) {
-            mCtx.fillStyle = grid[z][x] === 1 ? '#334155' : '#10b981';
+            mCtx.fillStyle = grid[z][x] === 1 ? '#5c4028' : '#fbbf24';
             mCtx.fillRect(x * scale, z * scale, scale, scale);
           }
         }
       }
-      mCtx.fillStyle = '#38bdf8';
+      mCtx.fillStyle = '#ff6b00';
       mCtx.beginPath();
       mCtx.arc((player.x / CELL_SIZE) * scale + scale / 2, (player.z / CELL_SIZE) * scale + scale / 2, Math.max(2.5, scale * 0.4), 0, Math.PI * 2);
       mCtx.fill();
@@ -162,19 +220,25 @@
         const dx = -Math.sin(player.rotY) * player.speed, dz = -Math.cos(player.rotY) * player.speed;
         if (canMove(player.x + dx, player.z)) player.x += dx;
         if (canMove(player.x, player.z + dz)) player.z += dz;
-        camera.position.set(player.x, 1.7, player.z);
+
+        // اهتزاز خفيف للمشي + وميض الشعلة
+        const bob = player.speed !== 0 ? Math.sin(Date.now() * 0.012) * 0.06 : 0;
+        camera.position.set(player.x, 1.55 + bob, player.z);
         camera.rotation.y = player.rotY;
-        playerLight.position.set(player.x, 2.2, player.z);
-        if (goalMesh) goalMesh.rotation.y += 0.03;
+        torchLight.position.set(player.x, 1.9 + bob, player.z);
+        torchLight.intensity = 1.7 + Math.sin(Date.now() * 0.02) * 0.15;
+
+        if (goalMesh) goalMesh.rotation.y += 0.02;
         drawMinimap();
+
         const gx = Math.round(player.x / CELL_SIZE), gz = Math.round(player.z / CELL_SIZE);
         if (grid[gz] && grid[gz][gx] === 2) {
           isPlaying = false; clearInterval(timerInterval);
           if (navigator.vibrate) navigator.vibrate(200);
-          level++; localStorage.setItem('maze3d_lvl', level);
-          document.getElementById('ov-title').textContent = 'أحسنت! اجتزت المتاهة';
-          document.getElementById('ov-desc').textContent = `أنهيت المرحلة في ${timer} ثانية!`;
-          document.getElementById('start-btn').textContent = `المرحلة ${level}`;
+          level++; localStorage.setItem('pyr_lvl', level);
+          document.getElementById('ov-title').textContent = 'اكتشفت المخرج الذهبي!';
+          document.getElementById('ov-desc').textContent = `خرجت من النفق في ${timer} ثانية!`;
+          document.getElementById('start-btn').textContent = `الممر ${level}`;
           document.getElementById('overlay').style.display = 'flex';
         }
       }
@@ -187,8 +251,8 @@
       el.addEventListener('touchend', (e) => { e.preventDefault(); onUp(); });
       el.addEventListener('mousedown', onDown); el.addEventListener('mouseup', onUp); el.addEventListener('mouseleave', onUp);
     }
-    bindBtn('btn-up', () => player.speed = 0.14, () => player.speed = 0);
-    bindBtn('btn-down', () => player.speed = -0.10, () => player.speed = 0);
+    bindBtn('btn-up', () => player.speed = 0.12, () => player.speed = 0);
+    bindBtn('btn-down', () => player.speed = -0.09, () => player.speed = 0);
     bindBtn('btn-left', () => player.turnSpeed = 0.045, () => player.turnSpeed = 0);
     bindBtn('btn-right', () => player.turnSpeed = -0.045, () => player.turnSpeed = 0);
 
