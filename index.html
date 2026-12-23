@@ -38,7 +38,7 @@
     <p id="ov-desc">ابحث عن البوابة الخضراء للخروج!</p>
     <button id="start-btn">ابدأ اللعب</button>
   </div>
-  <script src="https://unpkg.com"></script>
+  <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     let level = parseInt(localStorage.getItem('maze3d_lvl')) || 1;
