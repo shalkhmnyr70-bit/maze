@@ -3,120 +3,143 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>المدينة المفتوحة - Mini GTA</title>
+  <title>المدينة المفتوحة HD - Mini GTA</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body { overflow: hidden; background: #87ceeb; font-family: system-ui, sans-serif; touch-action: none; }
+    body { overflow: hidden; background: #0f172a; font-family: system-ui, sans-serif; touch-action: none; }
     canvas { display: block; }
 
-    /* واجهة المستخدم */
+    /* واجهة اللعب العلوية */
     #hud {
-      position: fixed; top: 12px; left: 12px; right: 12px;
+      position: fixed; top: 10px; left: 10px; right: 10px;
       display: flex; justify-content: space-between; align-items: flex-start;
       pointer-events: none; z-index: 10;
     }
+    #left-hud { display: flex; flex-direction: column; gap: 6px; }
     #minimap {
-      width: 110px; height: 110px;
+      width: 112px; height: 112px;
       border-radius: 12px;
       border: 2px solid rgba(255,255,255,0.85);
-      background: rgba(15, 23, 42, 0.85);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      background: rgba(15, 23, 42, 0.88);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
     }
+    #top-actions { display: flex; gap: 6px; pointer-events: auto; }
+    .mini-btn {
+      background: rgba(15, 23, 42, 0.8); color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: bold;
+    }
+
     #stats {
-      background: rgba(15, 23, 42, 0.78);
-      color: #fff; padding: 8px 14px; border-radius: 10px;
-      font-size: 13px; text-align: right; line-height: 1.5;
-      border: 1px solid rgba(255,255,255,0.2);
-      backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff; padding: 8px 12px; border-radius: 10px;
+      font-size: 12px; text-align: right; line-height: 1.5;
+      border: 1px solid rgba(255,255,255,0.22);
+      backdrop-filter: blur(5px);
+      min-width: 145px;
     }
-    #stats .speed { font-size: 19px; font-weight: bold; color: #facc15; }
+    #stats .speed { font-size: 18px; font-weight: bold; color: #facc15; }
+    #wanted { color: #f59e0b; font-size: 14px; letter-spacing: 2px; min-height: 18px; }
     #mode-badge {
-      display: inline-block; padding: 2px 8px; border-radius: 6px;
-      font-size: 11px; font-weight: bold; margin-top: 2px;
-      background: #ef4444; color: #fff;
+      display: inline-block; padding: 1px 7px; border-radius: 5px;
+      font-size: 10px; font-weight: bold; background: #ef4444; color: #fff;
     }
+    #memory-row { font-size: 10px; color: #94a3b8; margin-top: 2px; }
 
-    /* إشعار سرقة أو اصطدام */
+    /* إشعارات */
     #toast {
-      position: fixed; top: 130px; left: 50%; transform: translateX(-50%);
-      background: rgba(0,0,0,0.75); color: #facc15;
-      padding: 8px 18px; border-radius: 20px; font-size: 14px; font-weight: bold;
+      position: fixed; top: 135px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.82); color: #facc15;
+      padding: 7px 18px; border-radius: 20px; font-size: 13px; font-weight: bold;
       pointer-events: none; opacity: 0; transition: opacity 0.25s; z-index: 15;
+      white-space: nowrap;
     }
 
-    /* أزرار التحكم */
+    /* أزرار التحكم السفلية */
     #controls {
-      position: fixed; bottom: 20px; left: 16px; right: 16px;
+      position: fixed; bottom: 18px; left: 14px; right: 14px;
       display: flex; justify-content: space-between; align-items: flex-end;
       pointer-events: none; z-index: 10;
     }
-    .ctrl-group { display: flex; gap: 10px; align-items: flex-end; pointer-events: auto; }
+    .ctrl-group { display: flex; gap: 9px; align-items: flex-end; pointer-events: auto; }
     .btn {
-      width: 64px; height: 64px; border-radius: 50%;
+      width: 62px; height: 62px; border-radius: 50%;
       border: 2px solid rgba(255,255,255,0.65);
-      background: rgba(15, 23, 42, 0.7);
-      color: #fff; font-size: 22px; font-weight: bold;
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff; font-size: 21px; font-weight: bold;
       display: flex; align-items: center; justify-content: center;
       backdrop-filter: blur(4px);
     }
-    .btn:active, .btn.active { background: rgba(250, 204, 21, 0.9); color: #000; transform: scale(0.93); }
-    .btn-gas { background: rgba(34, 197, 94, 0.78); width: 70px; height: 70px; }
-    .btn-brake { background: rgba(239, 68, 68, 0.78); }
+    .btn:active, .btn.active { background: rgba(250, 204, 21, 0.92); color: #000; transform: scale(0.93); }
+    .btn-gas { background: rgba(34, 197, 94, 0.8); width: 68px; height: 68px; }
+    .btn-brake { background: rgba(239, 68, 68, 0.8); }
+    .btn-nitro {
+      background: rgba(14, 165, 233, 0.85);
+      width: 54px; height: 54px; font-size: 11px; flex-direction: column;
+    }
     .btn-action {
-      background: rgba(59, 130, 246, 0.85);
-      width: 60px; height: 60px; font-size: 12px; font-weight: bold;
-      text-align: center; line-height: 1.1; flex-direction: column;
+      background: rgba(59, 130, 246, 0.88);
+      width: 58px; height: 58px; font-size: 11px; line-height: 1.1; flex-direction: column;
     }
     .btn-action.steal {
       background: rgba(245, 158, 11, 0.95); color: #111;
-      box-shadow: 0 0 15px rgba(245, 158, 11, 0.7);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.8);
     }
 
     /* شاشة البداية */
     #overlay {
       position: fixed; inset: 0;
-      background: linear-gradient(135deg, rgba(15,23,42,0.93), rgba(30,41,59,0.93));
+      background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95));
       color: #fff; display: flex; flex-direction: column;
       align-items: center; justify-content: center; text-align: center;
       padding: 20px; z-index: 20;
     }
-    #overlay h1 { font-size: 26px; color: #facc15; margin-bottom: 10px; }
-    #overlay p { font-size: 14px; color: #cbd5e1; max-width: 340px; margin-bottom: 24px; line-height: 1.7; }
+    #overlay h1 { font-size: 28px; color: #facc15; margin-bottom: 10px; }
+    #overlay p { font-size: 14px; color: #cbd5e1; max-width: 340px; margin-bottom: 22px; line-height: 1.7; }
     #start-btn {
-      padding: 14px 36px; font-size: 18px; font-weight: bold;
+      padding: 14px 40px; font-size: 18px; font-weight: bold;
       border: none; border-radius: 30px;
       background: linear-gradient(90deg, #f59e0b, #facc15);
       color: #111827; cursor: pointer;
-      box-shadow: 0 6px 20px rgba(250,204,21,0.4);
+      box-shadow: 0 6px 22px rgba(250,204,21,0.45);
     }
   </style>
 </head>
 <body>
 
   <div id="hud">
-    <canvas id="minimap" width="110" height="110"></canvas>
+    <div id="left-hud">
+      <canvas id="minimap" width="112" height="112"></canvas>
+      <div id="top-actions">
+        <button class="mini-btn" id="btn-time">☀️ نهار</button>
+        <button class="mini-btn" id="btn-sound">🔊 صوت</button>
+      </div>
+    </div>
+
     <div id="stats">
-      <div id="speed-row">السرعة: <span class="speed" id="speed-val">0</span> كم/س</div>
-      <div id="car-name">السيارة: فيراري حمراء</div>
+      <div id="wanted"></div>
+      <div>السرعة: <span class="speed" id="speed-val">0</span> كم/س</div>
+      <div id="car-name">فيراري حمراء</div>
       <div id="mode-badge">داخل السيارة</div>
+      <div id="memory-row">سرقات: 0 | حوادث: 0</div>
     </div>
   </div>
 
   <div id="toast"></div>
 
   <div id="controls">
-    <!-- أزرار التوجيه -->
     <div class="ctrl-group">
       <div class="btn" id="btn-left">◀</div>
       <div class="btn" id="btn-right">▶</div>
     </div>
 
-    <!-- زر النزول / ركوب / سرقة -->
     <div class="ctrl-group">
       <div class="btn btn-action" id="btn-exit">🚪<br>نزول</div>
+      <div class="btn btn-nitro" id="btn-nitro">⚡<br>توربو</div>
     </div>
 
-    <!-- أزرار البنزين والفرامل -->
     <div class="ctrl-group">
       <div class="btn btn-brake" id="btn-down">▼</div>
       <div class="btn btn-gas" id="btn-up">▲</div>
@@ -124,107 +147,232 @@
   </div>
 
   <div id="overlay">
-    <h1>المدينة المفتوحة (Mini GTA)</h1>
-    <p>قد سيارات رياضية (فيراري، بورش، لامبورغيني)، اصدم المشاة وسيارات المرور، انزل من السيارة في أي وقت واقترب من أي سيارة أخرى لسرقتها!</p>
+    <h1>المدينة المفتوحة HD</h1>
+    <p>خامات عالية الدقة، ليل ونهار، أصوات محرك، سيارات رياضية قابلة للسرقة، وذكاء اصطناعي يتعلم أسلوب لعبك مع مطاردة الشرطة!</p>
     <button id="start-btn">ابدأ اللعب</button>
   </div>
 
   <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
 
   <script>
-    // --- الإعدادات الأساسية ---
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x7ec8e3);
-    scene.fog = new THREE.Fog(0x7ec8e3, 60, 220);
+    // =========================================================================
+    // 1. نظام الذاكرة (اللعبة تتعلم أسلوب لعبك وتحفظه)
+    // =========================================================================
+    const memory = {
+      thefts: parseInt(localStorage.getItem('gta_thefts')) || 0,
+      crashes: parseInt(localStorage.getItem('gta_crashes')) || 0,
+      pedHits: parseInt(localStorage.getItem('gta_ped_hits')) || 0,
+      save() {
+        localStorage.setItem('gta_thefts', this.thefts);
+        localStorage.setItem('gta_crashes', this.crashes);
+        localStorage.setItem('gta_ped_hits', this.pedHits);
+        document.getElementById('memory-row').textContent = `سرقات: ${this.thefts} | حوادث: ${this.crashes}`;
+      }
+    };
+    memory.save();
 
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    // =========================================================================
+    // 2. نظام الصوت المدمج (Web Audio API)
+    // =========================================================================
+    let audioCtx = null;
+    let soundEnabled = true;
+    let engineOsc = null;
+    let engineGain = null;
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      engineOsc = audioCtx.createOscillator();
+      engineGain = audioCtx.createGain();
+      engineOsc.type = 'sawtooth';
+      engineOsc.frequency.value = 55;
+      engineGain.gain.value = 0.0;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 260;
+      engineOsc.connect(filter);
+      filter.connect(engineGain);
+      engineGain.connect(audioCtx.destination);
+      engineOsc.start();
+    }
+
+    function playCrashSound() {
+      if (!soundEnabled || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(35, audioCtx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.22);
+    }
+
+    // =========================================================================
+    // 3. توليد خامات عالية الدقة برمجياً (Procedural Textures)
+    // =========================================================================
+    function makeAsphaltTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#272a30';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 4500; i++) {
+        const v = 30 + Math.floor(Math.random() * 28);
+        ctx.fillStyle = `rgb(${v},${v},${v + 2})`;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(24, 24);
+      return tex;
+    }
+
+    function makeBuildingTexture(baseColor) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseColor;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // نوافذ زجاجية واقعية
+      for (let y = 14; y < 250; y += 28) {
+        for (let x = 12; x < 248; x += 28) {
+          const lit = Math.random() > 0.65;
+          ctx.fillStyle = lit ? '#fde047' : '#0f172a';
+          ctx.fillRect(x, y, 18, 18);
+          ctx.fillStyle = 'rgba(255,255,255,0.18)';
+          ctx.fillRect(x, y, 18, 5);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. إعداد المشهد والكاميرا والإضاءة (نهار / غروب / ليل)
+    // =========================================================================
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 340);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
 
-    // --- الإضاءة ---
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.9);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff5d6, 1.3);
-    dirLight.position.set(60, 100, 40);
+    const dirLight = new THREE.DirectionalLight(0xfff5d6, 1.35);
+    dirLight.position.set(70, 110, 50);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 1024;
     dirLight.shadow.mapSize.height = 1024;
-    const d = 100;
-    dirLight.shadow.camera.left = -d;
-    dirLight.shadow.camera.right = d;
-    dirLight.shadow.camera.top = d;
-    dirLight.shadow.camera.bottom = -d;
+    const d = 110;
+    dirLight.shadow.camera.left = -d; dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d; dirLight.shadow.camera.bottom = -d;
     scene.add(dirLight);
 
-    // --- بناء المدينة ---
+    const TIME_MODES = [
+      { label: '☀️ نهار', sky: 0x7ec8e3, fog: 0x7ec8e3, hemi: 0.85, sun: 1.35, sunColor: 0xfff5d6 },
+      { label: '🌇 غروب', sky: 0xf97316, fog: 0xfb923c, hemi: 0.55, sun: 1.0, sunColor: 0xffedd5 },
+      { label: '🌙 ليل', sky: 0x090e1a, fog: 0x090e1a, hemi: 0.25, sun: 0.35, sunColor: 0x93c5fd }
+    ];
+    let timeIdx = 0;
+    function applyTimeMode() {
+      const m = TIME_MODES[timeIdx];
+      scene.background = new THREE.Color(m.sky);
+      scene.fog = new THREE.Fog(m.fog, 55, 220);
+      hemiLight.intensity = m.hemi;
+      dirLight.intensity = m.sun;
+      dirLight.color.setHex(m.sunColor);
+      document.getElementById('btn-time').textContent = m.label;
+    }
+    applyTimeMode();
+
+    // =========================================================================
+    // 5. بناء المدينة + أعمدة الإنارة
+    // =========================================================================
     const BLOCK_SIZE = 32;
     const ROAD_WIDTH = 14;
     const CELL = BLOCK_SIZE + ROAD_WIDTH;
     const GRID = 3;
+    const bound = GRID * CELL;
     const buildings = [];
 
-    const groundSize = (GRID * 2 + 2) * CELL;
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(groundSize, groundSize),
-      new THREE.MeshLambertMaterial({ color: 0x2c2e33 })
+      new THREE.PlaneGeometry((GRID * 2 + 2) * CELL, (GRID * 2 + 2) * CELL),
+      new THREE.MeshStandardMaterial({ map: makeAsphaltTexture(), roughness: 0.88, metalness: 0.05 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const bColors = [0xd6d3d1, 0x94a3b8, 0xcbd5e1, 0xfde68a, 0xfca5a5, 0x93c5fd, 0xa7f3d0];
+    const bPalette = ['#cbd5e1', '#94a3b8', '#e2e8f0', '#fcd34d', '#fca5a5', '#93c5fd', '#6ee7b7'];
+    const buildingMats = bPalette.map(col => new THREE.MeshStandardMaterial({
+      map: makeBuildingTexture(col), roughness: 0.45, metalness: 0.25
+    }));
 
     function createBuilding(cx, cz) {
       const sidewalk = new THREE.Mesh(
-        new THREE.BoxGeometry(BLOCK_SIZE, 0.35, BLOCK_SIZE),
+        new THREE.BoxGeometry(BLOCK_SIZE, 0.36, BLOCK_SIZE),
         new THREE.MeshLambertMaterial({ color: 0x9ca3af })
       );
-      sidewalk.position.set(cx, 0.17, cz);
+      sidewalk.position.set(cx, 0.18, cz);
       sidewalk.receiveShadow = true;
       scene.add(sidewalk);
 
       const w = BLOCK_SIZE - 8;
-      const d = BLOCK_SIZE - 8;
-      const h = 12 + Math.random() * 28;
-      const bMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
-        new THREE.MeshLambertMaterial({ color: bColors[Math.floor(Math.random() * bColors.length)] })
+      const dep = BLOCK_SIZE - 8;
+      const h = 14 + Math.random() * 32;
+      const mat = buildingMats[Math.floor(Math.random() * buildingMats.length)];
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, dep), mat);
+      mesh.position.set(cx, h / 2 + 0.36, cz);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+
+      // عمود إنارة على الزاوية
+      const lx = cx + BLOCK_SIZE / 2 - 1.2;
+      const lz = cz + BLOCK_SIZE / 2 - 1.2;
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.16, 6.5, 6),
+        new THREE.MeshLambertMaterial({ color: 0x334155 })
       );
-      bMesh.position.set(cx, h / 2 + 0.35, cz);
-      bMesh.castShadow = true;
-      bMesh.receiveShadow = true;
-      scene.add(bMesh);
+      pole.position.set(lx, 3.4, lz);
+      scene.add(pole);
+      const bulb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.6, 0.25, 0.6),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      bulb.position.set(lx, 6.7, lz);
+      scene.add(bulb);
 
-      const winMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
-      const floors = Math.floor(h / 4);
-      for (let f = 1; f < floors; f++) {
-        const win = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 1.2, d - 3), winMat);
-        win.position.set(cx, f * 3.8 + 1, cz);
-        scene.add(win);
-      }
-
-      const treeX = cx + BLOCK_SIZE / 2 - 2.2;
-      const treeZ = cz + BLOCK_SIZE / 2 - 2.2;
+      // شجرة على الزاوية المقابلة
+      const tx = cx - BLOCK_SIZE / 2 + 2.5;
+      const tz = cz - BLOCK_SIZE / 2 + 2.5;
       const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.3, 0.4, 2.5, 6),
+        new THREE.CylinderGeometry(0.28, 0.38, 2.6, 6),
         new THREE.MeshLambertMaterial({ color: 0x78350f })
       );
-      trunk.position.set(treeX, 1.4, treeZ);
+      trunk.position.set(tx, 1.5, tz);
       scene.add(trunk);
       const leaves = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(1.8),
+        new THREE.DodecahedronGeometry(1.9),
         new THREE.MeshLambertMaterial({ color: 0x15803d })
       );
-      leaves.position.set(treeX, 3.6, treeZ);
+      leaves.position.set(tx, 3.8, tz);
       leaves.castShadow = true;
       scene.add(leaves);
 
-      buildings.push({ x: cx, z: cz, hw: w / 2, hd: d / 2 });
+      buildings.push({ x: cx, z: cz, hw: w / 2, hd: dep / 2 });
     }
 
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
@@ -236,123 +384,120 @@
       }
       const roadPos = i * CELL;
       for (let k = -GRID * CELL; k <= GRID * CELL; k += 8) {
-        const l1 = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.4), lineMat);
+        const l1 = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.42), lineMat);
         l1.rotation.x = -Math.PI / 2; l1.position.set(k, 0.03, roadPos);
         scene.add(l1);
-        const l2 = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 4), lineMat);
+        const l2 = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 4), lineMat);
         l2.rotation.x = -Math.PI / 2; l2.position.set(roadPos, 0.03, k);
         scene.add(l2);
       }
     }
 
-    // --- تصميم سيارات رياضية أكثر واقعية (فيراري، بورش، لامبورغيني، مكلارين) ---
+    // =========================================================================
+    // 6. سيارات رياضية عالية التفاصيل + سيارة شرطة بسارينة
+    // =========================================================================
     const CAR_MODELS = [
-      { name: 'فيراري حمراء', color: 0xdc2626, maxSpd: 44, spoiler: true },
-      { name: 'بورش صفراء', color: 0xfacc15, maxSpd: 40, spoiler: true },
-      { name: 'لامبورغيني خضراء', color: 0x16a34a, maxSpd: 46, spoiler: true },
-      { name: 'بوغاتي زرقاء', color: 0x2563eb, maxSpd: 48, spoiler: false },
-      { name: 'مرسيدس بيضاء', color: 0xf8fafc, maxSpd: 36, spoiler: false },
-      { name: 'مكلارين برتقالية', color: 0xf97316, maxSpd: 45, spoiler: true }
+      { name: 'فيراري حمراء', color: 0xdc2626, maxSpd: 46, spoiler: true },
+      { name: 'بورش صفراء', color: 0xfacc15, maxSpd: 42, spoiler: true },
+      { name: 'لامبورغيني خضراء', color: 0x16a34a, maxSpd: 48, spoiler: true },
+      { name: 'بوغاتي زرقاء', color: 0x2563eb, maxSpd: 50, spoiler: false },
+      { name: 'مكلارين برتقالية', color: 0xf97316, maxSpd: 47, spoiler: true },
+      { name: 'مرسيدس بيضاء', color: 0xf8fafc, maxSpd: 39, spoiler: false }
     ];
 
-    function createSportsCar(model) {
+    function createSportsCar(model, isPolice = false) {
       const car = new THREE.Group();
       const paint = new THREE.MeshStandardMaterial({
-        color: model.color, metalness: 0.65, roughness: 0.25
+        color: isPolice ? 0x111827 : model.color, metalness: 0.72, roughness: 0.22
       });
       const glass = new THREE.MeshStandardMaterial({
-        color: 0x0f172a, metalness: 0.9, roughness: 0.1
+        color: 0x0f172a, metalness: 0.92, roughness: 0.08
       });
-      const trim = new THREE.MeshLambertMaterial({ color: 0x111827 });
+      const trim = new THREE.MeshLambertMaterial({ color: 0x0f172a });
 
-      // الشاسيه السفلي المنخفض
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.52, 4.6), paint);
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.52, 4.7), paint);
       chassis.position.set(0, 0.56, 0);
       chassis.castShadow = true;
       car.add(chassis);
 
-      // مقدمة انسيابية (غطاء المحرك المائل)
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.28, 1.55), paint);
-      hood.position.set(0, 0.78, 1.45);
+      if (isPolice) {
+        const doorStripe = new THREE.Mesh(
+          new THREE.BoxGeometry(2.29, 0.4, 2.0),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.4, roughness: 0.3 })
+        );
+        doorStripe.position.set(0, 0.58, 0);
+        car.add(doorStripe);
+      }
+
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.26, 1.6), paint);
+      hood.position.set(0, 0.78, 1.48);
       hood.rotation.x = 0.16;
       car.add(hood);
 
-      // المقصورة الزجاجية الانسيابية
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.58, 2.0), glass);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.58, 2.05), glass);
       cabin.position.set(0, 1.08, -0.15);
       cabin.castShadow = true;
       car.add(cabin);
 
-      // السقف
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.1, 1.3), paint);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.1, 1.32), paint);
       roof.position.set(0, 1.38, -0.2);
       car.add(roof);
 
-      // جناح خلفي رياضي (سبويلر)
-      if (model.spoiler) {
-        const wing = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.08, 0.42), trim);
-        wing.position.set(0, 1.15, -2.08);
+      if (isPolice) {
+        const barR = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.18, 0.25), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        barR.position.set(-0.35, 1.5, -0.1);
+        const barB = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.18, 0.25), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
+        barB.position.set(0.35, 1.5, -0.1);
+        car.add(barR, barB);
+        car.userData.sirenR = barR;
+        car.userData.sirenB = barB;
+      } else if (model.spoiler) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.45), trim);
+        wing.position.set(0, 1.15, -2.12);
         const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.35, 0.2), trim);
-        s1.position.set(-0.65, 0.96, -2.08);
-        const s2 = s1.clone(); s2.position.x = 0.65;
+        s1.position.set(-0.68, 0.96, -2.12);
+        const s2 = s1.clone(); s2.position.x = 0.68;
         car.add(wing, s1, s2);
       }
 
-      // مرايا جانبية
-      const mirrorL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.2), paint);
-      mirrorL.position.set(-1.12, 0.92, 0.55);
-      const mirrorR = mirrorL.clone(); mirrorR.position.x = 1.12;
-      car.add(mirrorL, mirrorR);
+      const hl1 = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.08), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      hl1.position.set(-0.72, 0.66, 2.36);
+      const hl2 = hl1.clone(); hl2.position.x = 0.72;
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.08), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      tl.position.set(0, 0.72, -2.36);
+      car.add(hl1, hl2, tl);
 
-      // مصابيح أمامية LED
-      const headMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-      const hl1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.08), headMat);
-      hl1.position.set(-0.7, 0.66, 2.31);
-      const hl2 = hl1.clone(); hl2.position.x = 0.7;
-      car.add(hl1, hl2);
-
-      // مصابيح خلفية LED عريضة
-      const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.12, 0.08), tailMat);
-      tl.position.set(0, 0.72, -2.31);
-      car.add(tl);
-
-      // عجلات رياضية بجنوط معدنية
-      const tireGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.32, 16);
-      const rimGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.34, 12);
-      tireGeo.rotateZ(Math.PI / 2);
-      rimGeo.rotateZ(Math.PI / 2);
+      const tireGeo = new THREE.CylinderGeometry(0.41, 0.41, 0.34, 16);
+      const rimGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.36, 12);
+      tireGeo.rotateZ(Math.PI / 2); rimGeo.rotateZ(Math.PI / 2);
       const tireMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
-      const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
-
-      [[-1.12, 0.4, 1.38], [1.12, 0.4, 1.38], [-1.12, 0.4, -1.38], [1.12, 0.4, -1.38]].forEach(p => {
-        const tire = new THREE.Mesh(tireGeo, tireMat);
-        tire.position.set(p[0], p[1], p[2]);
-        const rim = new THREE.Mesh(rimGeo, rimMat);
-        rim.position.set(p[0], p[1], p[2]);
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.18 });
+      const wheels = [];
+      [[-1.14, 0.41, 1.4], [1.14, 0.41, 1.4], [-1.14, 0.41, -1.4], [1.14, 0.41, -1.4]].forEach(p => {
+        const tire = new THREE.Mesh(tireGeo, tireMat); tire.position.set(p[0], p[1], p[2]);
+        const rim = new THREE.Mesh(rimGeo, rimMat); rim.position.set(p[0], p[1], p[2]);
         car.add(tire, rim);
+        wheels.push(tire, rim);
       });
-
+      car.userData.wheels = wheels;
       return car;
     }
 
-    // قائمة جميع السيارات في المدينة (السيارة الأولى هي التي يبدأ بها اللاعب)
     const allCars = [];
-
-    function spawnCar(model, x, z, angle, isTraffic, axis, dir, speed) {
-      const mesh = createSportsCar(model);
+    function spawnCar(model, x, z, angle, isTraffic, axis, dir, speed, isPolice = false) {
+      const mesh = createSportsCar(model, isPolice);
       mesh.position.set(x, 0, z);
       mesh.rotation.y = angle;
       scene.add(mesh);
-      const carObj = { mesh, model, angle, speed, isTraffic, axis, dir, vx: 0, vz: 0 };
-      allCars.push(carObj);
-      return carObj;
+      const obj = { mesh, model, angle, speed, isTraffic, axis, dir, vx: 0, vz: 0, isPolice };
+      allCars.push(obj);
+      return obj;
     }
 
-    let currentCar = spawnCar(CAR_MODELS[0], 0, 0, 0, false, 'z', 1, 0);
+    let currentCar = spawnCar(CAR_MODELS[0], 0, 0, 0, false, 'z', 1, 0, false);
 
-    // إضافة 12 سيارة مرور رياضية (يمكن سرقتها جميعاً!)
-    for (let i = 0; i < 12; i++) {
+    // سيارات المرور القابلة للسرقة
+    for (let i = 0; i < 10; i++) {
       const model = CAR_MODELS[i % CAR_MODELS.length];
       const axis = i % 2 === 0 ? 'x' : 'z';
       const roadLine = (Math.floor(Math.random() * (GRID * 2 - 1)) - (GRID - 1)) * CELL;
@@ -360,91 +505,103 @@
       const laneOffset = dir * 3.4;
       const posAlong = (Math.random() - 0.5) * GRID * CELL * 1.4;
       if (axis === 'x') {
-        spawnCar(model, posAlong, roadLine - laneOffset, dir > 0 ? Math.PI / 2 : -Math.PI / 2, true, 'x', dir, 10 + Math.random() * 6);
+        spawnCar(model, posAlong, roadLine - laneOffset, dir > 0 ? Math.PI / 2 : -Math.PI / 2, true, 'x', dir, 10 + Math.random() * 5);
       } else {
-        spawnCar(model, roadLine + laneOffset, posAlong, dir > 0 ? 0 : Math.PI, true, 'z', dir, 10 + Math.random() * 6);
+        spawnCar(model, roadLine + laneOffset, posAlong, dir > 0 ? 0 : Math.PI, true, 'z', dir, 10 + Math.random() * 5);
       }
     }
 
-    // --- إنشاء شخصية اللاعب والمشاة ---
+    // سيارة الشرطة الذكية
+    const policeCar = spawnCar(
+      { name: 'سيارة شرطة', color: 0x111827, maxSpd: 34, spoiler: false },
+      CELL * 2, CELL * 2, 0, false, 'z', 1, 0, true
+    );
+
+    // =========================================================================
+    // 7. المشاة واللاعب (NPCs تتعلم الهروب منك)
+    // =========================================================================
     function createHuman(shirtColor) {
       const ped = new THREE.Group();
-      const head = new THREE.Mesh(
-        new THREE.BoxGeometry(0.45, 0.45, 0.45),
-        new THREE.MeshLambertMaterial({ color: 0xf1c27d })
-      );
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), new THREE.MeshLambertMaterial({ color: 0xf1c27d }));
       head.position.y = 1.65; head.castShadow = true; ped.add(head);
-
-      const torso = new THREE.Mesh(
-        new THREE.BoxGeometry(0.55, 0.7, 0.3),
-        new THREE.MeshLambertMaterial({ color: shirtColor })
-      );
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.3), new THREE.MeshLambertMaterial({ color: shirtColor }));
       torso.position.y = 1.05; torso.castShadow = true; ped.add(torso);
-
       const legGeo = new THREE.BoxGeometry(0.22, 0.7, 0.25);
       const legMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
       const legL = new THREE.Mesh(legGeo, legMat); legL.position.set(-0.15, 0.35, 0);
       const legR = new THREE.Mesh(legGeo, legMat); legR.position.set(0.15, 0.35, 0);
       ped.add(legL, legR);
-
       ped.userData = { legL, legR };
       return ped;
     }
 
-    const playerChar = createHuman(0x111827); // ملابس اللاعب سوداء
+    const playerChar = createHuman(0x111827);
     playerChar.visible = false;
     scene.add(playerChar);
 
     const pedestrians = [];
     const shirtColors = [0x3b82f6, 0x10b981, 0xf97316, 0x8b5cf6, 0xec4899, 0xffffff];
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 20; i++) {
       const mesh = createHuman(shirtColors[i % shirtColors.length]);
       const axis = Math.random() > 0.5 ? 'x' : 'z';
       const roadLine = (Math.floor(Math.random() * (GRID * 2 - 1)) - (GRID - 1)) * CELL;
       const offset = (Math.random() > 0.5 ? 1 : -1) * (ROAD_WIDTH / 2 + 1.5);
-      const posAlong = (Math.random() - 0.5) * GRID * CELL * 1.6;
+      const posAlong = (Math.random() - 0.5) * GRID * CELL * 1.5;
       const dir = Math.random() > 0.5 ? 1 : -1;
-
       if (axis === 'x') {
-        mesh.position.set(posAlong, 0.35, roadLine + offset);
+        mesh.position.set(posAlong, 0.36, roadLine + offset);
         mesh.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
       } else {
-        mesh.position.set(roadLine + offset, 0.35, posAlong);
+        mesh.position.set(roadLine + offset, 0.36, posAlong);
         mesh.rotation.y = dir > 0 ? 0 : Math.PI;
       }
       scene.add(mesh);
-      pedestrians.push({ mesh, axis, speed: 2.5 + Math.random() * 2, dir, phase: Math.random() * 10, hitTimer: 0 });
+      pedestrians.push({ mesh, axis, speed: 2.5 + Math.random() * 1.8, dir, phase: Math.random() * 10, hitTimer: 0 });
     }
 
-    // --- إشعارات الواجهة ---
+    // =========================================================================
+    // 8. الواجهة والتحكم والسرقة
+    // =========================================================================
+    let isPlaying = false;
+    let inCar = true;
+    let playerAngle = 0;
+    let playerWalkPhase = 0;
+    let shakeTime = 0;
+    let nearbyCar = null;
+    let wantedLevel = 0;
+
     const toastEl = document.getElementById('toast');
-    let toastTimeout;
+    let toastTimer;
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.style.opacity = '1';
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => { toastEl.style.opacity = '0'; }, 1800);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.style.opacity = '0', 1800);
     }
 
-    // --- التحكم باللمس والكيبورد ---
-    const keys = { up: false, down: false, left: false, right: false };
-    function bindTouch(id, key) {
+    function addWanted(amount) {
+      wantedLevel = Math.min(5, wantedLevel + amount);
+      document.getElementById('wanted').textContent = '★'.repeat(wantedLevel);
+    }
+
+    const keys = { up: false, down: false, left: false, right: false, nitro: false };
+    function bindBtn(id, key) {
       const el = document.getElementById(id);
       const start = (e) => { e.preventDefault(); keys[key] = true; el.classList.add('active'); };
       const end = (e) => { e.preventDefault(); keys[key] = false; el.classList.remove('active'); };
       el.addEventListener('touchstart', start); el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
       el.addEventListener('mousedown', start); el.addEventListener('mouseup', end); el.addEventListener('mouseleave', end);
     }
-    bindTouch('btn-up', 'up');
-    bindTouch('btn-down', 'down');
-    bindTouch('btn-left', 'left');
-    bindTouch('btn-right', 'right');
+    bindBtn('btn-up', 'up'); bindBtn('btn-down', 'down');
+    bindBtn('btn-left', 'left'); bindBtn('btn-right', 'right');
+    bindBtn('btn-nitro', 'nitro');
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
       if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
       if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
       if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+      if (e.key === 'Shift') keys.nitro = true;
       if (e.key === 'f' || e.key === 'e') toggleCarMode();
     });
     window.addEventListener('keyup', (e) => {
@@ -452,15 +609,8 @@
       if (e.key === 'ArrowDown' || e.key === 's') keys.down = false;
       if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
       if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+      if (e.key === 'Shift') keys.nitro = false;
     });
-
-    // --- حالة اللعب (داخل السيارة أم ماشياً) ---
-    let isPlaying = false;
-    let inCar = true;
-    let playerAngle = 0;
-    let playerWalkPhase = 0;
-    let shakeTime = 0;
-    let nearbyCar = null;
 
     const btnExit = document.getElementById('btn-exit');
     const modeBadge = document.getElementById('mode-badge');
@@ -470,21 +620,20 @@
     function toggleCarMode() {
       if (!isPlaying) return;
       if (inCar) {
-        // النزول من السيارة
         inCar = false;
         currentCar.speed = 0;
-        const exitX = currentCar.mesh.position.x - Math.cos(currentCar.angle) * 2.4;
-        const exitZ = currentCar.mesh.position.z + Math.sin(currentCar.angle) * 2.4;
-        playerChar.position.set(exitX, 0, exitZ);
+        playerChar.position.set(
+          currentCar.mesh.position.x - Math.cos(currentCar.angle) * 2.5,
+          0,
+          currentCar.mesh.position.z + Math.sin(currentCar.angle) * 2.5
+        );
         playerAngle = currentCar.angle;
         playerChar.rotation.y = playerAngle;
         playerChar.visible = true;
         modeBadge.textContent = 'على الأقدام';
         modeBadge.style.background = '#10b981';
         btnExit.innerHTML = '🚗<br>ركوب';
-        showToast('نزلت من السيارة - اقترب من أي سيارة لسرقتها!');
       } else if (nearbyCar) {
-        // ركوب / سرقة السيارة القريبة
         const stolen = nearbyCar.isTraffic;
         nearbyCar.isTraffic = false;
         nearbyCar.speed = 0;
@@ -493,37 +642,46 @@
         playerChar.visible = false;
         modeBadge.textContent = 'داخل السيارة';
         modeBadge.style.background = '#ef4444';
-        carNameEl.textContent = 'السيارة: ' + currentCar.model.name;
+        carNameEl.textContent = currentCar.model.name;
         btnExit.innerHTML = '🚪<br>نزول';
         btnExit.classList.remove('steal');
-        if (stolen) showToast('تمت سرقة: ' + currentCar.model.name + '!');
+        if (stolen) {
+          memory.thefts++;
+          memory.save();
+          addWanted(1);
+          showToast('🔥 سرقت ' + currentCar.model.name + '! الشرطة قادمة!');
+        }
       } else {
         showToast('اقترب من سيارة أولاً!');
       }
     }
-
     btnExit.addEventListener('touchstart', (e) => { e.preventDefault(); toggleCarMode(); });
     btnExit.addEventListener('mousedown', (e) => { e.preventDefault(); toggleCarMode(); });
 
-    function checkBuildingCollision(nx, nz, r = 1.6) {
-      const limit = GRID * CELL;
-      if (Math.abs(nx) > limit || Math.abs(nz) > limit) return true;
+    document.getElementById('btn-time').addEventListener('click', () => {
+      timeIdx = (timeIdx + 1) % TIME_MODES.length;
+      applyTimeMode();
+    });
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? '🔊 صوت' : '🔇 صامت';
+      if (!soundEnabled && engineGain) engineGain.gain.value = 0;
+    });
+
+    function checkBuildingCollision(nx, nz, r = 1.65) {
+      if (Math.abs(nx) > bound || Math.abs(nz) > bound) return true;
       for (let b of buildings) {
         if (nx > b.x - b.hw - r && nx < b.x + b.hw + r &&
-            nz > b.z - b.hd - r && nz < b.z + b.hd + r) {
-          return true;
-        }
+            nz > b.z - b.hd - r && nz < b.z + b.hd + r) return true;
       }
       return false;
     }
 
-    // --- الخريطة المصغرة ---
+    // الخريطة المصغرة
     const mapCanvas = document.getElementById('minimap');
     const ctx = mapCanvas.getContext('2d');
-
     function drawMinimap(px, pz, pAngle) {
-      const w = mapCanvas.width;
-      const scale = 0.45;
+      const w = mapCanvas.width, scale = 0.44;
       ctx.clearRect(0, 0, w, w);
       ctx.save();
       ctx.translate(w / 2, w / 2);
@@ -532,84 +690,85 @@
       for (let b of buildings) {
         ctx.fillRect((b.x - px - b.hw) * scale, (b.z - pz - b.hd) * scale, b.hw * 2 * scale, b.hd * 2 * scale);
       }
-
       ctx.fillStyle = '#4ade80';
       for (let p of pedestrians) {
         ctx.fillRect((p.mesh.position.x - px) * scale - 1.5, (p.mesh.position.z - pz) * scale - 1.5, 3, 3);
       }
-
-      ctx.fillStyle = '#60a5fa';
       for (let c of allCars) {
         if (c === currentCar && inCar) continue;
-        ctx.fillRect((c.mesh.position.x - px) * scale - 2, (c.mesh.position.z - pz) * scale - 2, 4, 4);
+        ctx.fillStyle = c.isPolice ? '#ef4444' : '#60a5fa';
+        ctx.fillRect((c.mesh.position.x - px) * scale - 2.2, (c.mesh.position.z - pz) * scale - 2.2, 4.4, 4.4);
       }
-
       ctx.rotate(-pAngle + Math.PI);
       ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.moveTo(0, -6); ctx.lineTo(-4, 4); ctx.lineTo(4, 4);
-      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(-4, 4); ctx.lineTo(4, 4); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
 
-    // --- حلقة اللعبة الرئيسية ---
+    // =========================================================================
+    // 9. حلقة اللعبة الرئيسية (Physics + AI + Audio)
+    // =========================================================================
     const clock = new THREE.Clock();
-    const bound = GRID * CELL;
+    let sirenBlink = 0;
 
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
+      sirenBlink += dt * 10;
 
       let targetPos = currentCar.mesh.position;
       let targetAngle = currentCar.angle;
 
       if (isPlaying) {
         if (inCar) {
-          // قيادة السيارة
-          if (keys.up) currentCar.speed += 30 * dt;
-          else if (keys.down) currentCar.speed -= 34 * dt;
+          const boost = keys.nitro ? 1.45 : 1.0;
+          if (keys.up) currentCar.speed += 32 * boost * dt;
+          else if (keys.down) currentCar.speed -= 36 * dt;
           else currentCar.speed *= Math.pow(0.28, dt);
 
-          currentCar.speed = Math.max(-14, Math.min(currentCar.model.maxSpd, currentCar.speed));
+          currentCar.speed = Math.max(-15, Math.min(currentCar.model.maxSpd * boost, currentCar.speed));
 
-          // تم إصلاح اتجاه اليمين واليسار بشكل صحيح
           if (Math.abs(currentCar.speed) > 0.4) {
-            const steerDir = currentCar.speed >= 0 ? 1 : -1;
-            if (keys.left) currentCar.angle += 2.35 * dt * steerDir;
-            if (keys.right) currentCar.angle -= 2.35 * dt * steerDir;
+            const steer = currentCar.speed >= 0 ? 1 : -1;
+            if (keys.left) currentCar.angle += 2.35 * dt * steer;
+            if (keys.right) currentCar.angle -= 2.35 * dt * steer;
           }
 
           const nx = currentCar.mesh.position.x + Math.sin(currentCar.angle) * currentCar.speed * dt;
           const nz = currentCar.mesh.position.z + Math.cos(currentCar.angle) * currentCar.speed * dt;
-
-          if (!checkBuildingCollision(nx, nz, 1.7)) {
+          if (!checkBuildingCollision(nx, nz, 1.75)) {
             currentCar.mesh.position.x = nx;
             currentCar.mesh.position.z = nz;
           } else {
             currentCar.speed *= -0.35;
-            shakeTime = 0.2;
+            shakeTime = 0.22;
+            playCrashSound();
           }
 
           currentCar.mesh.rotation.y = currentCar.angle;
+          currentCar.mesh.userData.wheels.forEach(w => w.rotation.x += currentCar.speed * dt * 1.4);
           speedEl.textContent = Math.round(Math.abs(currentCar.speed) * 3.5);
+
+          if (soundEnabled && engineOsc && engineGain) {
+            engineOsc.frequency.value = 55 + Math.abs(currentCar.speed) * 3.2;
+            engineGain.gain.value = 0.045 + Math.min(0.06, Math.abs(currentCar.speed) * 0.0012);
+          }
         } else {
-          // المشي على الأقدام
+          if (engineGain) engineGain.gain.value = 0;
           let move = 0;
           if (keys.up) move = 1;
           if (keys.down) move = -0.6;
-          if (keys.left) playerAngle += 2.6 * dt;
-          if (keys.right) playerAngle -= 2.6 * dt;
+          if (keys.left) playerAngle += 2.7 * dt;
+          if (keys.right) playerAngle -= 2.7 * dt;
 
-          const walkSpeed = 8.5;
+          const walkSpeed = 8.8;
           const nx = playerChar.position.x + Math.sin(playerAngle) * move * walkSpeed * dt;
           const nz = playerChar.position.z + Math.cos(playerAngle) * move * walkSpeed * dt;
-
-          if (!checkBuildingCollision(nx, nz, 0.5)) {
+          if (!checkBuildingCollision(nx, nz, 0.55)) {
             playerChar.position.x = nx;
             playerChar.position.z = nz;
           }
           playerChar.rotation.y = playerAngle;
-
           if (Math.abs(move) > 0.1) {
             playerWalkPhase += dt * 12;
             playerChar.userData.legL.rotation.x = Math.sin(playerWalkPhase) * 0.6;
@@ -619,15 +778,11 @@
             playerChar.userData.legR.rotation.x = 0;
           }
 
-          // البحث عن أقرب سيارة لركوبها أو سرقتها
           nearbyCar = null;
-          let minDist = 4.6;
+          let minDist = 4.8;
           for (let c of allCars) {
             const dist = playerChar.position.distanceTo(c.mesh.position);
-            if (dist < minDist) {
-              minDist = dist;
-              nearbyCar = c;
-            }
+            if (dist < minDist) { minDist = dist; nearbyCar = c; }
           }
           if (nearbyCar) {
             btnExit.classList.add('steal');
@@ -636,14 +791,37 @@
             btnExit.classList.remove('steal');
             btnExit.innerHTML = '🚗<br>ركوب';
           }
-
           targetPos = playerChar.position;
           targetAngle = playerAngle;
           speedEl.textContent = '0';
         }
       }
 
-      // تحريك سيارات المرور + التصادم بين السيارات
+      // ذكاء الشرطة (تطاردك إذا كان هناك نجوم مطلوبين)
+      if (policeCar !== currentCar) {
+        const flash = Math.sin(sirenBlink) > 0;
+        policeCar.mesh.userData.sirenR.visible = wantedLevel > 0 ? flash : false;
+        policeCar.mesh.userData.sirenB.visible = wantedLevel > 0 ? !flash : false;
+
+        if (isPlaying && wantedLevel > 0) {
+          const dx = targetPos.x - policeCar.mesh.position.x;
+          const dz = targetPos.z - policeCar.mesh.position.z;
+          const targetYaw = Math.atan2(dx, dz);
+          policeCar.angle = targetYaw;
+          policeCar.mesh.rotation.y = policeCar.angle;
+          const pSpeed = 14 + wantedLevel * 3.5;
+          const nx = policeCar.mesh.position.x + Math.sin(policeCar.angle) * pSpeed * dt;
+          const nz = policeCar.mesh.position.z + Math.cos(policeCar.angle) * pSpeed * dt;
+          if (!checkBuildingCollision(nx, nz, 1.8)) {
+            policeCar.mesh.position.x = nx;
+            policeCar.mesh.position.z = nz;
+          } else {
+            policeCar.mesh.position.x += Math.cos(policeCar.angle) * pSpeed * 0.6 * dt;
+          }
+        }
+      }
+
+      // المرور + التصادم
       for (let c of allCars) {
         if (c.isTraffic) {
           if (c.axis === 'x') {
@@ -656,85 +834,71 @@
             if (c.mesh.position.z < -bound) c.mesh.position.z = bound;
           }
         }
-        // تأثير ارتداد عند الصدم
         if (Math.abs(c.vx) > 0.1 || Math.abs(c.vz) > 0.1) {
-          c.mesh.position.x += c.vx * dt;
-          c.mesh.position.z += c.vz * dt;
-          c.vx *= 0.9;
-          c.vz *= 0.9;
+          c.mesh.position.x += c.vx * dt; c.mesh.position.z += c.vz * dt;
+          c.vx *= 0.9; c.vz *= 0.9;
         }
-
-        // فحص التصادم مع سيارة اللاعب
         if (inCar && c !== currentCar) {
           const dx = c.mesh.position.x - currentCar.mesh.position.x;
           const dz = c.mesh.position.z - currentCar.mesh.position.z;
           const dist = Math.hypot(dx, dz);
-          if (dist < 3.4 && dist > 0.01) {
-            const nx = dx / dist;
-            const nz = dz / dist;
-            const push = (3.4 - dist);
-            c.mesh.position.x += nx * push * 0.6;
-            c.mesh.position.z += nz * push * 0.6;
-            currentCar.mesh.position.x -= nx * push * 0.4;
-            currentCar.mesh.position.z -= nz * push * 0.4;
-
-            // ارتداد السيارة المصطدم بها
-            c.vx = nx * Math.max(8, Math.abs(currentCar.speed) * 0.7);
-            c.vz = nz * Math.max(8, Math.abs(currentCar.speed) * 0.7);
-            currentCar.speed *= -0.25;
+          if (dist < 3.45 && dist > 0.01) {
+            const nx = dx / dist, nz = dz / dist;
+            c.vx = nx * Math.max(9, Math.abs(currentCar.speed) * 0.7);
+            c.vz = nz * Math.max(9, Math.abs(currentCar.speed) * 0.7);
+            currentCar.speed *= -0.28;
             shakeTime = 0.25;
-            showToast('💥 اصطدام!');
+            memory.crashes++; memory.save();
+            playCrashSound();
+            if (c.isPolice) addWanted(1);
           }
         }
       }
 
-      // تحريك المشاة + التصادم معهم
+      // المشاة (يتعلمون الهروب إذا كنت خطيراً!)
       for (let p of pedestrians) {
         if (p.hitTimer > 0) {
           p.hitTimer -= dt;
-          p.mesh.rotation.x = Math.PI / 2; // سقوط على الأرض
-          p.mesh.position.y = 0.25;
-          if (p.hitTimer <= 0) {
-            p.mesh.rotation.x = 0;
-            p.mesh.position.y = 0.35;
-          }
+          p.mesh.rotation.x = Math.PI / 2; p.mesh.position.y = 0.25;
+          if (p.hitTimer <= 0) { p.mesh.rotation.x = 0; p.mesh.position.y = 0.36; }
+          continue;
+        }
+        const dx = p.mesh.position.x - targetPos.x;
+        const dz = p.mesh.position.z - targetPos.z;
+        const dist = Math.hypot(dx, dz);
+
+        if (inCar && Math.abs(currentCar.speed) > 4 && dist < 2.3) {
+          p.hitTimer = 3.5;
+          p.mesh.position.x += dx * 1.3; p.mesh.position.z += dz * 1.3;
+          memory.pedHits++; memory.crashes++; memory.save();
+          addWanted(1);
+          playCrashSound();
+          shakeTime = 0.16;
+          showToast('🚨 الشرطة شاهدت الحادث!');
           continue;
         }
 
-        // فحص اصطدام السيارة بالمارة
-        if (inCar && Math.abs(currentCar.speed) > 4) {
-          const dx = p.mesh.position.x - currentCar.mesh.position.x;
-          const dz = p.mesh.position.z - currentCar.mesh.position.z;
-          if (Math.hypot(dx, dz) < 2.3) {
-            p.hitTimer = 3.5;
-            p.mesh.position.x += dx * 1.4;
-            p.mesh.position.z += dz * 1.4;
-            shakeTime = 0.15;
-            continue;
+        // تعلم الهروب عند ارتفاع مستوى خطورتك في الذاكرة
+        if (memory.pedHits >= 2 && dist < 12) {
+          p.mesh.position.x += (dx / dist) * 6.5 * dt;
+          p.mesh.position.z += (dz / dist) * 6.5 * dt;
+          p.phase += dt * 16;
+        } else {
+          p.phase += dt * p.speed * 3;
+          if (p.axis === 'x') {
+            p.mesh.position.x += p.dir * p.speed * dt;
+            if (Math.abs(p.mesh.position.x) > bound - 10) { p.dir *= -1; p.mesh.rotation.y = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
+          } else {
+            p.mesh.position.z += p.dir * p.speed * dt;
+            if (Math.abs(p.mesh.position.z) > bound - 10) { p.dir *= -1; p.mesh.rotation.y = p.dir > 0 ? 0 : Math.PI; }
           }
         }
-
-        p.phase += dt * p.speed * 3;
         p.mesh.userData.legL.rotation.x = Math.sin(p.phase) * 0.45;
         p.mesh.userData.legR.rotation.x = -Math.sin(p.phase) * 0.45;
-
-        if (p.axis === 'x') {
-          p.mesh.position.x += p.dir * p.speed * dt;
-          if (Math.abs(p.mesh.position.x) > bound - 10) {
-            p.dir *= -1;
-            p.mesh.rotation.y = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-          }
-        } else {
-          p.mesh.position.z += p.dir * p.speed * dt;
-          if (Math.abs(p.mesh.position.z) > bound - 10) {
-            p.dir *= -1;
-            p.mesh.rotation.y = p.dir > 0 ? 0 : Math.PI;
-          }
-        }
       }
 
-      // الكاميرا (مع اهتزاز خفيف عند الاصطدام)
-      const camDist = inCar ? 13.5 : 8.5;
+      // الكاميرا
+      const camDist = inCar ? 13.8 : 8.5;
       const camHeight = inCar ? 6.0 : 4.2;
       const desired = new THREE.Vector3(
         targetPos.x - Math.sin(targetAngle) * camDist,
@@ -758,6 +922,7 @@
     }
 
     document.getElementById('start-btn').addEventListener('click', () => {
+      initAudio();
       document.getElementById('overlay').style.display = 'none';
       isPlaying = true;
     });
@@ -767,6 +932,10 @@
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
     animate();
   </script>
