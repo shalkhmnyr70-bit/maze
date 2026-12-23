@@ -1,0 +1,16 @@
+{
+  "name": "متاهة الوحوش",
+  "short_name": "متاهة الوحوش",
+  "description": "لعبة متاهة ووحوش بطوابق",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0f14",
+  "theme_color": "#0e0f14",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
