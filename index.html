@@ -1,242 +1,114 @@
+لا بأس، سنتجاوز الرفع: تنسخ الكود من هنا وتلصقه في محرر GitHub. نبدأ بالملف الرئيسي.
+
+1. اضغط أيقونة النسخ أعلى مربع الكود أدناه.
+2. في صفحة مستودعك على كروم اضغط Add file ← Create new file. وإن كانت الواجهة بالعربية فهما إضافة ملف ← إنشاء ملف جديد.
+3. في خانة الاسم اكتب index.html بالضبط.
+4. اضغط داخل المحرر الكبير والصق الكود.
+5. اضغط الزر الأخضر Commit changes (حفظ التغييرات) أعلى اليمين، ثم Commit changes مرة ثانية في النافذة التي تظهر.
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Mini GTA - Los Santos</title>
-  <meta name="theme-color" content="#0f172a" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body { overflow: hidden; background: #0f172a; font-family: system-ui, -apple-system, sans-serif; touch-action: none; }
-    canvas { display: block; }
-
-    #err-box {
-      display: none; position: fixed; top: 8px; left: 8px; right: 8px; z-index: 50;
-      background: rgba(127, 29, 29, 0.95); color: #fff; padding: 10px 12px;
-      border-radius: 8px; font-size: 12px; direction: ltr; text-align: left;
-      border: 1px solid #fca5a5;
-    }
-
-    #top-right-hud {
-      position: fixed; top: 12px; right: 12px;
-      display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
-      pointer-events: none; z-index: 10;
-    }
-    #wanted { font-size: 18px; letter-spacing: 2px; color: #facc15; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
-    #wanted .dim { color: rgba(255,255,255,0.35); }
-    #speed-row { font-size: 18px; font-weight: 800; color: #fff; text-shadow: 0 2px 5px rgba(0,0,0,0.85); direction: ltr; }
-    #minimap-wrap {
-      border: 2px solid rgba(255,255,255,0.9); border-radius: 6px; overflow: hidden;
-      background: rgba(15, 23, 42, 0.85); box-shadow: 0 4px 14px rgba(0,0,0,0.5);
-    }
-    #minimap { display: block; width: 128px; height: 92px; }
-    #status-bars { display: flex; width: 128px; height: 6px; gap: 2px; margin-top: 2px; }
-    .bar-hp { flex: 2; background: #22c55e; border-radius: 2px; }
-    .bar-armor { flex: 1; background: #38bdf8; border-radius: 2px; }
-    .bar-nitro { flex: 1; background: #facc15; border-radius: 2px; }
-
-    #left-controls { position: fixed; bottom: 22px; left: 20px; display: flex; gap: 14px; z-index: 10; }
-    .steer-btn {
-      width: 68px; height: 68px; border-radius: 50%;
-      border: 3px solid rgba(255,255,255,0.75); background: rgba(30, 41, 59, 0.55);
-      color: #fff; font-size: 32px; font-weight: bold;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .steer-btn.active { background: rgba(250, 204, 21, 0.8); color: #000; transform: scale(0.94); }
-
-    #right-controls { position: fixed; bottom: 18px; right: 18px; display: flex; align-items: flex-end; gap: 12px; z-index: 10; }
-    .pedal-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-    .btn-car {
-      width: 58px; height: 58px; border-radius: 50%;
-      border: 2.5px solid rgba(255,255,255,0.85); background: rgba(30, 41, 59, 0.65);
-      color: #fff; font-size: 24px; display: flex; align-items: center; justify-content: center;
-    }
-    .btn-car.steal { background: rgba(245, 158, 11, 0.92); border-color: #fef08a; }
-    .pedal-brake {
-      width: 58px; height: 42px; border-radius: 10px;
-      border: 2.5px solid rgba(255,255,255,0.8); background: rgba(51, 65, 85, 0.72);
-      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px;
-    }
-    .pedal-brake span { width: 32px; height: 3px; background: rgba(255,255,255,0.85); border-radius: 2px; }
-    .pedal-gas {
-      width: 56px; height: 108px; border-radius: 12px;
-      border: 2.5px solid rgba(255,255,255,0.85); background: rgba(51, 65, 85, 0.72);
-      display: flex; justify-content: center; align-items: center; gap: 6px;
-    }
-    .pedal-gas span { width: 4px; height: 74px; background: rgba(255,255,255,0.85); border-radius: 2px; }
-    .pedal-gas.active, .pedal-brake.active { background: rgba(250, 204, 21, 0.8); transform: scale(0.95); }
-
-    #toast {
-      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
-      background: rgba(15,23,42,0.85); color: #facc15;
-      padding: 6px 16px; border-radius: 18px; font-size: 13px; font-weight: bold;
-      pointer-events: none; opacity: 0; transition: opacity 0.25s; z-index: 15;
-    }
-
-    #overlay {
-      position: fixed; inset: 0;
-      background: linear-gradient(135deg, rgba(15,23,42,0.94), rgba(30,41,59,0.94));
-      color: #fff; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center;
-      padding: 20px; z-index: 20;
-    }
-    #overlay h1 { font-size: 28px; color: #facc15; margin-bottom: 10px; }
-    #overlay p { font-size: 14px; color: #cbd5e1; max-width: 340px; margin-bottom: 24px; line-height: 1.7; }
-    #start-btn {
-      padding: 14px 40px; font-size: 18px; font-weight: bold;
-      border: none; border-radius: 30px;
-      background: linear-gradient(90deg, #f59e0b, #facc15); color: #111827; cursor: pointer;
-    }
-  </style>
+<meta charset="utf-8">
+<title>متاهة الوحوش</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f14">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="متاهة الوحوش">
+<style>
+:root{--bg:#f1efe8;--ink:#1d1c24;--wall:#4a4860;--floor:#e8e1d0;--acc:#b5451b;--card:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0f14;--ink:#eceef3;--wall:#2f3246;--floor:#12141b;--acc:#ff8a5c;--card:#1a1c26}}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 12px;user-select:none;-webkit-user-select:none}
+#hud{display:flex;gap:16px;font-weight:700;font-size:1rem;flex-wrap:wrap;justify-content:center}
+#wrap{position:relative}
+canvas{border-radius:12px;touch-action:none;display:block}
+#ov{position:absolute;inset:0;background:#000b;color:#fff;border-radius:12px;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:16px}
+#ov.on{display:flex}
+button{font:inherit;color:inherit;cursor:pointer}
+.go{padding:10px 26px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700}
+#dp{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:6px;direction:ltr}
+#dp button{border-radius:14px;border:1px solid var(--wall);background:var(--card);font-size:1.4rem}
+#dp button:active{background:var(--acc)}
+#hint{font-size:.8rem;opacity:.7;text-align:center}
+</style>
 </head>
 <body>
-  <div id="err-box"></div>
+<div id="hud"></div>
+<div id="wrap"><canvas id="c"></canvas><div id="ov"></div></div>
+<div id="dp"><span></span><button data-d="0,-1">▲</button><span></span><button data-d="-1,0">◀</button><button data-d="0,1">▼</button><button data-d="1,0">▶</button></div>
+<div id="hint">اسحب على الشاشة أو استخدم الأسهم · اصدم الوحش لتهاجمه · 🪜 للنزول</div>
+<script>
+const $=s=>document.querySelector(s),cv=$('#c'),g=cv.getContext('2d');
+const E=['🐀','🦇','👹','💀','🐲'],D=[[1,0],[-1,0],[0,1],[0,-1]];
+let F,hp,mx,atk,W,map,mons,items,p,ex,seen,dist,over,kills,flash=0,best=0;
+try{best=+localStorage.getItem('best')||0}catch(e){}
+const idx=(x,y)=>y*W+x,open=(x,y)=>x>0&&y>0&&x<W-1&&y<W-1&&!map[idx(x,y)];
+function bfs(sx,sy){const d=new Array(W*W).fill(-1),q=[[sx,sy]];d[idx(sx,sy)]=0;
+for(let i=0;i<q.length;i++){const[x,y]=q[i];for(const[a,b]of D){const nx=x+a,ny=y+b;if(open(nx,ny)&&d[idx(nx,ny)]<0){d[idx(nx,ny)]=d[idx(x,y)]+1;q.push([nx,ny])}}}return d}
+function gen(){const n=Math.min(4+F,12);W=2*n+1;map=new Array(W*W).fill(1);
+const st=[[1,1]];map[idx(1,1)]=0;
+while(st.length){const[x,y]=st[st.length-1];
+const nb=D.map(([a,b])=>[x+2*a,y+2*b,x+a,y+b]).filter(([nx,ny])=>nx>0&&ny>0&&nx<W&&ny<W&&map[idx(nx,ny)]);
+if(!nb.length){st.pop();continue}const[nx,ny,wx,wy]=nb[Math.random()*nb.length|0];map[idx(wx,wy)]=0;map[idx(nx,ny)]=0;st.push([nx,ny])}
+for(let k=0;k<n;k++){const x=1+(Math.random()*(W-2)|0),y=1+(Math.random()*(W-2)|0);if(map[idx(x,y)]&&(x%2)!==(y%2))map[idx(x,y)]=0}
+p={x:1,y:1};dist=bfs(1,1);let far=0,fx=1,fy=1;
+for(let y=1;y<W;y+=2)for(let x=1;x<W;x+=2){const d=dist[idx(x,y)];if(d>far){far=d;fx=x;fy=y}}
+ex={x:fx,y:fy};
+const cells=[];for(let y=1;y<W-1;y++)for(let x=1;x<W-1;x++)if(!map[idx(x,y)]&&dist[idx(x,y)]>5&&!(x===fx&&y===fy))cells.push([x,y]);
+const pick=()=>cells.splice(Math.random()*cells.length|0,1)[0];
+mons=[];const e=E[Math.min((F-1)>>1,4)];
+for(let i=0,c=Math.min(2+F,14);i<c&&cells.length;i++){const[x,y]=pick();mons.push({x,y,hp:1+(F/3|0),e})}
+items=[];for(let i=0;i<2&&cells.length;i++){const[x,y]=pick();items.push({x,y,t:'h'})}
+if(F%2===0&&cells.length){const[x,y]=pick();items.push({x,y,t:'s'})}
+seen=new Array(W*W).fill(0)}
+function start(){F=1;hp=mx=5;atk=1;kills=0;over=false;$('#ov').classList.remove('on');gen();dist=bfs(p.x,p.y);draw()}
+function step(dx,dy){if(over)return;const nx=p.x+dx,ny=p.y+dy;if(!open(nx,ny))return;
+const m=mons.find(m=>m.x===nx&&m.y===ny);
+if(m){m.hp-=atk;flash=1;if(m.hp<=0){mons.splice(mons.indexOf(m),1);kills++}}
+else{p.x=nx;p.y=ny;const k=items.findIndex(i=>i.x===nx&&i.y===ny);
+if(k>=0){const i=items.splice(k,1)[0];if(i.t==='h')hp=Math.min(mx,hp+2);else atk++}
+if(nx===ex.x&&ny===ex.y){F++;hp=Math.min(mx,hp+1);if(F%3===0){mx++;hp++}gen();dist=bfs(p.x,p.y);draw();return}}
+dist=bfs(p.x,p.y);
+for(const m of mons){const d=dist[idx(m.x,m.y)];if(d===1){hp--;flash=2;continue}
+if(d<0||(d>8&&Math.random()<.5))continue;
+const o=D.map(([a,b])=>[m.x+a,m.y+b]).filter(([x,y])=>open(x,y)&&!(x===p.x&&y===p.y)&&!mons.some(q=>q.x===x&&q.y===y));
+if(!o.length)continue;const c=d<=8?o.sort((a,b)=>dist[idx(a[0],a[1])]-dist[idx(b[0],b[1])])[0]:o[Math.random()*o.length|0];m.x=c[0];m.y=c[1]}
+if(hp<=0){over=true;if(F>best){best=F;try{localStorage.setItem('best',F)}catch(e){}}
+$('#ov').innerHTML=`<h2>سقطت في الطابق ${F}</h2><div>وحوش قتلتها: ${kills} · أفضل طابق: ${best}</div><button class="go" id="rs">العب مجددًا</button>`;
+$('#ov').classList.add('on');$('#rs').onclick=start}
+draw()}
+function draw(){const s=Math.max(200,Math.min(innerWidth-24,innerHeight-300,520)),r=devicePixelRatio||1,t=s/W;
+cv.style.width=cv.style.height=$('#ov').style.width=$('#ov').style.height=s+'px';
+cv.width=cv.height=s*r;g.setTransform(r,0,0,r,0,0);
+const cs=getComputedStyle(document.documentElement),wall=cs.getPropertyValue('--wall'),fl=cs.getPropertyValue('--floor'),acc=cs.getPropertyValue('--acc');
+const vis=(x,y)=>{const d=dist[idx(x,y)];return d>=0&&d<=5};
+for(let y=0;y<W;y++)for(let x=0;x<W;x++){const v=vis(x,y)||(!map[idx(x,y)]===false&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>x+a>=0&&y+b>=0&&x+a<W&&y+b<W&&vis(x+a,y+b)&&!map[idx(x+a,y+b)]));
+if(v)seen[idx(x,y)]=1;if(!seen[idx(x,y)]){g.fillStyle='#000';g.fillRect(x*t,y*t,t+1,t+1);continue}
+g.globalAlpha=v?1:.4;g.fillStyle=map[idx(x,y)]?wall:fl;g.fillRect(x*t,y*t,t+1,t+1)}
+g.globalAlpha=1;g.font=`${t*.8}px sans-serif`;g.textAlign='center';g.textBaseline='middle';
+const em=(e,x,y)=>g.fillText(e,(x+.5)*t,(y+.55)*t);
+if(seen[idx(ex.x,ex.y)])em('🪜',ex.x,ex.y);
+for(const i of items)if(vis(i.x,i.y))em(i.t==='h'?'❤️':'⚔️',i.x,i.y);
+for(const m of mons)if(vis(m.x,m.y))em(m.e,m.x,m.y);
+em('🧙',p.x,p.y);
+if(flash){g.strokeStyle=flash===2?'#ef4444':acc;g.lineWidth=6;g.strokeRect(3,3,s-6,s-6);flash=0}
+$('#hud').innerHTML=`<span>الطابق ${F}</span><span>${'❤️'.repeat(hp)}${'🖤'.repeat(Math.max(0,mx-hp))}</span><span>⚔️ ${atk}</span><span>🏆 ${best}</span>`}
+document.querySelectorAll('#dp button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const[a,c]=b.dataset.d.split(',').map(Number);step(a,c)}));
+addEventListener('keydown',e=>{const k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];if(k){e.preventDefault();step(...k)}});
+let sx,sy;cv.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+cv.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+Math.abs(dx)>Math.abs(dy)?step(Math.sign(dx),0):step(0,Math.sign(dy))});
+addEventListener('resize',()=>dist&&draw());
+start();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
 
-  <div id="top-right-hud">
-    <div id="wanted"><span class="dim">★★★★★</span></div>
-    <div id="speed-row"><span id="speed-val">0</span> km/h</div>
-    <div id="minimap-wrap"><canvas id="minimap" width="128" height="92"></canvas></div>
-    <div id="status-bars">
-      <div class="bar-hp"></div><div class="bar-armor"></div><div class="bar-nitro"></div>
-    </div>
-  </div>
+حذفت وسم الوصف الخاص بمحركات البحث لتقصير الكود، ولن يؤثر ذلك على اللعبة.
 
-  <div id="toast"></div>
-
-  <div id="left-controls">
-    <div class="steer-btn" id="btn-left">‹</div>
-    <div class="steer-btn" id="btn-right">›</div>
-  </div>
-
-  <div id="right-controls">
-    <div class="pedal-stack">
-      <div class="btn-car" id="btn-exit">🚗</div>
-      <div class="pedal-brake" id="btn-down"><span></span><span></span><span></span></div>
-    </div>
-    <div class="pedal-gas" id="btn-up"><span></span><span></span><span></span></div>
-  </div>
-
-  <div id="overlay">
-    <h1>المدينة المفتوحة - Los Santos</h1>
-    <p>واجهة GTA الكلاسيكية مع دواسات، أشجار نخيل، دخان إطارات، مرور ومشاة، وسرقة سيارات مع مطاردة الشرطة.</p>
-    <button id="start-btn">ابدأ القيادة</button>
-  </div>
-
-  <script>
-    const errBox = document.getElementById('err-box');
-    function showErr(msg) {
-      errBox.style.display = 'block';
-      errBox.textContent = 'JS Error: ' + msg;
-    }
-    window.addEventListener('error', (e) => showErr(e.message || 'Unknown error'));
-  </script>
-
-  <script src="https://unpkg.com/three@0.158.0/build/three.min.js"
-          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js';"></script>
-
-  <script>
-    window.addEventListener('DOMContentLoaded', () => {
-      if (!window.THREE) {
-        showErr('Failed to load Three.js from CDN.');
-        return;
-      }
-
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x9bd0f5);
-      scene.fog = new THREE.Fog(0xcbe5f8, 55, 240);
-
-      const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 320);
-      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      document.body.appendChild(renderer.domElement);
-
-      scene.add(new THREE.HemisphereLight(0xffffff, 0x6b7280, 0.95));
-      const sun = new THREE.DirectionalLight(0xfff4d6, 1.35);
-      sun.position.set(60, 95, 45);
-      sun.castShadow = true;
-      sun.shadow.mapSize.set(1024, 1024);
-      scene.add(sun);
-
-      function createAsphaltTex() {
-        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#3b3e45'; ctx.fillRect(0, 0, 256, 256);
-        for (let i = 0; i < 3000; i++) {
-          const v = 45 + Math.floor(Math.random() * 35);
-          ctx.fillStyle = `rgb(${v},${v},${v})`;
-          ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
-        }
-        const t = new THREE.CanvasTexture(c);
-        t.wrapS = t.wrapT = THREE.RepeatWrapping;
-        t.repeat.set(22, 22);
-        return t;
-      }
-
-      const BLOCK = 32, ROAD = 16, CELL = BLOCK + ROAD, GRID = 3, BOUND = GRID * CELL;
-      const buildings = [];
-
-      const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry((GRID * 2 + 2) * CELL, (GRID * 2 + 2) * CELL),
-        new THREE.MeshStandardMaterial({ map: createAsphaltTex(), roughness: 0.92 })
-      );
-      ground.rotation.x = -Math.PI / 2;
-      ground.receiveShadow = true;
-      scene.add(ground);
-
-      function addPalmTree(x, z) {
-        const g = new THREE.Group();
-        const trunk = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.18, 0.3, 6.2, 6),
-          new THREE.MeshLambertMaterial({ color: 0x8b6b4a })
-        );
-        trunk.position.y = 3.1; trunk.castShadow = true;
-        g.add(trunk);
-        const leafMat = new THREE.MeshLambertMaterial({ color: 0x3f6212, side: THREE.DoubleSide });
-        for (let i = 0; i < 6; i++) {
-          const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.12, 3.2), leafMat);
-          leaf.position.y = 6.2;
-          leaf.rotation.y = (i * Math.PI) / 3;
-          leaf.rotation.x = 0.45;
-          g.add(leaf);
-        }
-        g.position.set(x, 0.35, z);
-        scene.add(g);
-      }
-
-      const bColors = [0xd6c7b2, 0xb86b4b, 0xcbd5e1, 0x9ca3af, 0xe7d8c5];
-      function createBlock(cx, cz) {
-        const side = new THREE.Mesh(
-          new THREE.BoxGeometry(BLOCK, 0.35, BLOCK),
-          new THREE.MeshLambertMaterial({ color: 0xd1d5db })
-        );
-        side.position.set(cx, 0.175, cz); side.receiveShadow = true;
-        scene.add(side);
-
-        const w = BLOCK - 8, d = BLOCK - 8, h = 10 + Math.random() * 24;
-        const b = new THREE.Mesh(
-          new THREE.BoxGeometry(w, h, d),
-          new THREE.MeshLambertMaterial({ color: bColors[Math.floor(Math.random() * bColors.length)] })
-        );
-        b.position.set(cx, h / 2 + 0.35, cz);
-        b.castShadow = true; b.receiveShadow = true;
-        scene.add(b);
-
-        addPalmTree(cx + BLOCK / 2 - 2.2, cz + BLOCK / 2 - 2.2);
-        addPalmTree(cx - BLOCK / 2 + 2.2, cz - BLOCK / 2 + 2.2);
-        buildings.push({ x: cx, z: cz, hw: w / 2, hd: d / 2 });
-      }
-
-      const yMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-      for (let i = -GRID; i <= GRID; i++) {
-        for (let j = -GRID; j <= GRID; j++) {
-          if (Math.abs(i) < GRID && Math.abs(j) < GRID) {
-            createBlock(i * CELL + CELL / 2, j * CELL + CELL / 2);
-          }
-        }
-        const r = i * CELL;
-        const len = GRID * CELL * 2;
-        for (const off of [-0.35, 0.35]) {
-          const lH = new THREE.Mesh(new THREE.PlaneGeometry
+بعد الحفظ أرسل لي لقطة، ثم أعطيك manifest وsw بالطريقة نفسها، وبعدها نفعّل الرابط. وسأجد لك حلًّا للأيقونات الثلاث بعد ذلك.
