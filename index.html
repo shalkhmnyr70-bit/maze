@@ -1,77 +1,195 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<title>عالم المانهوا (Copy)</title>
-<meta name="claude:search" content="موقع عربي لتصفح المانهوا: شبكة أغلفة ملونة مع بحث وتصفية حسب النوع (أكشن، فانتازيا، رومانسي، رعب). عند الضغط على عمل تظهر تفاصيله وقائمة فصوله. العناوين خيالية للعرض فقط. يشبه مواقع قراءة المانهوا والويبتون.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="عالم المانهوا: تصفح أحدث المانهوا العربية حسب النوع، وتابع الفصول التي قرأتها.">
-<meta property="og:title" content="عالم المانهوا">
-<meta property="og:description" content="تصفح المانهوا حسب النوع وتابع فصولك.">
-<meta property="og:type" content="website">
-<meta name="theme-color" content="#7c3aed">
-<style>
-:root{--bg:#f6f4fa;--card:#fff;--ink:#1c1b22;--mute:#6c6a78;--line:#e2dfec;--acc:#7c3aed;--accink:#fff;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0e15;--card:#19182299;--ink:#eeedf5;--mute:#9a98ab;--line:#2a2837;--acc:#a78bfa;--accink:#14121c}}
-:root[data-theme="dark"]{--bg:#0f0e15;--card:#191822;--ink:#eeedf5;--mute:#9a98ab;--line:#2a2837;--acc:#a78bfa;--accink:#14121c}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;line-height:1.6}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:12px 14px 8px;border-bottom:1px solid var(--line)}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
-h1{margin:0 0 8px;font-size:1.4rem}h1 span{color:var(--acc)}
-input{width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px}
-.chip{flex:none;padding:5px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:.85rem;cursor:pointer}
-.chip.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
-main{padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;max-width:1000px;margin:auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;padding:0;text-align:right;color:var(--ink);font:inherit}
-.cover{aspect-ratio:3/4;display:flex;align-items:flex-end;padding:10px;color:#fff;font-weight:700;font-size:1.05rem;text-shadow:0 2px 8px #0008}
-.meta{padding:8px 10px;font-size:.8rem;color:var(--mute);display:flex;justify-content:space-between}
-.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:40px}
-#sheet{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:20}
-#sheet.open{display:flex}
-.box{background:var(--bg);width:100%;max-width:560px;max-height:85%;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px)}
-.box h2{margin:0 0 4px}.tag{color:var(--acc);font-size:.85rem}
-.chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px;margin:12px 0}
-.ch{padding:8px 0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
-.ch.read{background:var(--acc);color:var(--accink);border-color:var(--acc)}
-.close{width:100%;padding:10px;border-radius:12px;border:0;background:var(--acc);color:var(--accink);font:inherit;font-weight:700;cursor:pointer}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Steel & Ashes Mini - RTS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body { overflow: hidden; background: #1a1f16; font-family: system-ui, -apple-system, sans-serif; touch-action: none; color: #f1f5f9; }
+    canvas { display: block; }
+
+    /* الشريط العلوي */
+    #top-bar {
+      position: fixed; top: 8px; left: 8px; right: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(15, 23, 20, 0.88);
+      border: 1px solid #475569; border-radius: 6px;
+      padding: 6px 12px; font-size: 12px; z-index: 10;
+    }
+    .stat { display: flex; gap: 6px; align-items: center; font-weight: bold; }
+    .gold { color: #facc15; }
+    .green { color: #4ade80; }
+    .red { color: #f87171; }
+
+    /* لوحة التحكم السفلية اليسرى (مثل الصور) */
+    #bottom-left {
+      position: fixed; bottom: 10px; left: 10px;
+      display: flex; align-items: flex-end; gap: 8px; z-index: 10;
+    }
+    #minimap-box {
+      border: 2px solid #64748b; border-radius: 4px;
+      background: #0f172a; overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    }
+    #minimap { display: block; width: 110px; height: 84px; }
+    .side-btns { display: flex; flex-direction: column; gap: 6px; }
+    .hud-btn {
+      background: linear-gradient(180deg, #334155, #1e293b);
+      color: #f8fafc; border: 1.5px solid #94a3b8;
+      border-radius: 6px; padding: 8px 10px;
+      font-size: 11px; font-weight: bold; text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+    .hud-btn.active {
+      background: linear-gradient(180deg, #ca8a04, #a16207);
+      border-color: #fef08a; color: #000;
+    }
+    .hud-btn.danger {
+      background: linear-gradient(180deg, #991b1b, #7f1d1d);
+      border-color: #fca5a5;
+    }
+
+    /* أزرار التوجيه اليمنى عند استخدام الدرون */
+    #bottom-right {
+      position: fixed; bottom: 12px; right: 12px;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 10;
+    }
+    #hint {
+      position: fixed; top: 46px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.7); color: #fde047;
+      padding: 4px 12px; border-radius: 12px; font-size: 11px;
+      pointer-events: none; z-index: 10;
+    }
+  </style>
 </head>
 <body>
-<header>
-<h1>عالم <span>المانهوا</span></h1>
-<input id="q" placeholder="ابحث عن مانهوا…" aria-label="بحث">
-<div class="chips" id="chips"></div>
-</header>
-<main id="grid"></main>
-<div id="sheet"><div class="box" id="box"></div></div>
-<script>
-const D=[
-{n:"ظل الملك الأخير",g:"أكشن",r:4.8,s:"مستمرة",c:42,d:"فتى ضعيف يرث ظلًا غامضًا يمنحه قوة جيش كامل، لكن كل قوة لها ثمن.",a:["#7c3aed","#1e1b4b"]},
-{n:"برج الألف طابق",g:"فانتازيا",r:4.7,s:"مستمرة",c:68,d:"في كل طابق من البرج وحش وعالم جديد، ومن يصل إلى القمة يحقق أمنية واحدة.",a:["#0ea5e9","#1e3a8a"]},
-{n:"وردة القصر الشتوي",g:"رومانسي",r:4.6,s:"مكتملة",c:90,d:"وصيفة تتقمص دور الأميرة الغائبة، ويقع في حبها الحارس المكلف بكشفها.",a:["#ec4899","#7f1d1d"]},
-{n:"المدرسة بعد منتصف الليل",g:"رعب",r:4.5,s:"مستمرة",c:27,d:"طلاب يبقون في مدرسة قديمة بعد الإغلاق ويكتشفون أن الأبواب لا تؤدي إلى حيث كانت.",a:["#334155","#020617"]},
-{n:"ساحر المقهى",g:"فانتازيا",r:4.4,s:"مكتملة",c:55,d:"مقهى صغير يقدم مشروبات سحرية، وزبائنه من عوالم لا تخطر على بال.",a:["#f59e0b","#92400e"]},
-{n:"فارس العاصفة",g:"أكشن",r:4.3,s:"مستمرة",c:33,d:"فارس منبوذ يطارد عاصفة خالدة التهمت مملكته ويحمل مفتاح إيقافها.",a:["#14b8a6","#0f172a"]},
-{n:"رسائل من الصيف الماضي",g:"رومانسي",r:4.2,s:"مكتملة",c:48,d:"صندوق رسائل قديم يربط بين شابين يعيشان في زمنين مختلفين.",a:["#f97316","#be185d"]},
-{n:"عين الغابة السوداء",g:"رعب",r:4.1,s:"مستمرة",c:19,d:"قرية تختفي منها ليلة واحدة كل عام، وفتاة تقرر أن تبقى مستيقظة هذه المرة.",a:["#16a34a","#052e16"]}];
-const G=["الكل",...new Set(D.map(x=>x.g))];let g0="الكل";let read={};try{read=JSON.parse(localStorage.getItem('mr')||'{}')}catch(e){}
-const save=()=>{try{localStorage.setItem('mr',JSON.stringify(read))}catch(e){}};
-const $=id=>document.getElementById(id);
-function chips(){$('chips').innerHTML=G.map(x=>`<button class="chip${x===g0?' on':''}" data-g="${x}">${x}</button>`).join('')}
-function list(){const q=$('q').value.trim();const L=D.map((x,i)=>[x,i]).filter(([x])=>(g0==="الكل"||x.g===g0)&&x.n.includes(q));
-$('grid').innerHTML=L.length?L.map(([x,i])=>`<button class="card" data-i="${i}"><div class="cover" style="background:linear-gradient(160deg,${x.a[0]},${x.a[1]})">${x.n}</div><div class="meta"><span>${x.g}</span><span>★ ${x.r}</span></div></button>`).join(''):'<div class="empty">لا توجد نتائج</div>'}
-function open_(i){const x=D[i];read[i]=read[i]||{};
-$('box').innerHTML=`<h2>${x.n}</h2><div class="tag">${x.g} · ${x.s} · ${x.c} فصلًا</div><p>${x.d}</p><div class="chs">${Array.from({length:x.c},(_,k)=>`<button class="ch${read[i][k]?' read':''}" data-k="${k}">${k+1}</button>`).join('')}</div><button class="close">إغلاق</button>`;
-$('sheet').classList.add('open');$('box').dataset.i=i}
-$('chips').onclick=e=>{const b=e.target.closest('.chip');if(b){g0=b.dataset.g;chips();list()}};
-$('grid').onclick=e=>{const b=e.target.closest('.card');if(b)open_(+b.dataset.i)};
-$('box').onclick=e=>{const i=$('box').dataset.i;if(e.target.classList.contains('close'))$('sheet').classList.remove('open');
-const b=e.target.closest('.ch');if(b){read[i][b.dataset.k]=!read[i][b.dataset.k];b.classList.toggle('read');save()}};
-$('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('open')};
-$('q').oninput=list;chips();list();
-</script>
-</body>
-</html>
+
+  <div id="top-bar">
+    <div class="stat">🪙 <span class="gold" id="res-gold">500</span></div>
+    <div class="stat" id="layer-name">السطح</div>
+    <div class="stat">وحداتي: <span class="green" id="my-count">0</span> | العدو: <span class="red" id="enemy-count">0</span></div>
+  </div>
+
+  <div id="hint">اضغط على الخريطة لتحريك الوحدات والهجوم</div>
+
+  <canvas id="game"></canvas>
+
+  <div id="bottom-left">
+    <div id="minimap-box"><canvas id="minimap" width="110" height="84"></canvas></div>
+    <div class="side-btns">
+      <button class="hud-btn" id="btn-layer">🕳️ الأنفاق</button>
+      <button class="hud-btn" id="btn-drone">🛸 درون FPV</button>
+    </div>
+  </div>
+
+  <div id="bottom-right">
+    <button class="hud-btn" id="btn-train">+ تجنيد (100)</button>
+    <button class="hud-btn danger" id="btn-attack">⚔️ هجوم شامل</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const mini = document.getElementById('minimap');
+    const mctx = mini.getContext('2d');
+
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    });
+
+    // حالة اللعبة
+    const WORLD_W = 1400, WORLD_H = 1000;
+    let currentLayer = 'surface'; // 'surface' | 'tunnels'
+    let droneMode = false;
+    let gold = 500;
+
+    // كاميرا
+    let camX = 300, camY = 200;
+
+    // وحدات السطح والأنفاق منفصلة
+    const state = {
+      surface: {
+        units: [
+          { x: 260, y: 500, tx: 260, ty: 500, hp: 100, team: 'player', type: 'tank', cd: 0 },
+          { x: 290, y: 540, tx: 290, ty: 540, hp: 70, team: 'player', type: 'inf', cd: 0 },
+          { x: 290, y: 460, tx: 290, ty: 460, hp: 70, team: 'player', type: 'inf', cd: 0 },
+          { x: 980, y: 480, tx: 980, ty: 480, hp: 100, team: 'enemy', type: 'tank', cd: 0 },
+          { x: 940, y: 530, tx: 940, ty: 530, hp: 70, team: 'enemy', type: 'inf', cd: 0 }
+        ],
+        base: { x: 180, y: 500 },
+        enemyBase: { x: 1120, y: 500 },
+        fx: []
+      },
+      tunnels: {
+        units: [
+          { x: 240, y: 500, tx: 240, ty: 500, hp: 80, team: 'player', type: 'inf', cd: 0 },
+          { x: 280, y: 520, tx: 280, ty: 520, hp: 80, team: 'player', type: 'inf', cd: 0 },
+          { x: 900, y: 490, tx: 900, ty: 490, hp: 90, team: 'enemy', type: 'inf', cd: 0 },
+          { x: 950, y: 520, tx: 950, ty: 520, hp: 90, team: 'enemy', type: 'inf', cd: 0 },
+          { x: 930, y: 450, tx: 930, ty: 450, hp: 110, team: 'enemy', type: 'tank', cd: 0 }
+        ],
+        base: { x: 160, y: 500 },
+        enemyBase: { x: 1060, y: 500 },
+        fx: []
+      }
+    };
+
+    // درون FPV
+    const drone = { x: 400, y: 450, tx: 400, ty: 450, angle: 0 };
+
+    // رسم الخلفية حسب الطبقة
+    function drawWorld(layer) {
+      if (layer === 'surface') {
+        ctx.fillStyle = '#5c6b43';
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // طرق ترابية
+        ctx.strokeStyle = '#9b835f';
+        ctx.lineWidth = 65;
+        ctx.beginPath();
+        ctx.moveTo(100, 500);
+        ctx.quadraticCurveTo(550, 380, 1200, 500);
+        ctx.stroke();
+
+        // بقع عشب وأشجار
+        ctx.fillStyle = '#3f4f2b';
+        for (let i = 0; i < 24; i++) {
+          const tx = (i * 173) % WORLD_W;
+          const ty = (i * 251) % WORLD_H;
+          if (Math.abs(ty - 480) < 90) continue;
+          ctx.beginPath();
+          ctx.arc(tx, ty, 18 + (i % 3) * 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // الأنفاق الحجرية (Stone Tunnels)
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // ممرات النفق
+        ctx.strokeStyle = '#3f3b35';
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 170;
+        ctx.beginPath();
+        ctx.moveTo(120, 500);
+        ctx.lineTo(520, 500);
+        ctx.lineTo(740, 360);
+        ctx.lineTo(1100, 500);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(520, 500);
+        ctx.lineTo(760, 640);
+        ctx.lineTo(1100, 500);
+        ctx.stroke();
+
+        // إضاءة كاشفات داخل الأنفاق
+        const lights = [[260, 500], [540, 500], [740, 370], [750, 630], [1020, 500]];
+        for (const [lx, ly] of lights) {
+          const g = ctx.createRadialGradient(lx, ly, 10, lx, ly, 120);
+          g.addColorStop(0, 'rgba(250, 204, 21, 0.22)');
+          g.addColorStop(1, 'rgba(0, 0, 0, 
